@@ -2180,6 +2180,7 @@
               topReps = ws.reps;
             }
           }
+          const exObj = index.exMap.get(ex.eid) || {};
           for (const ws of ex.workSets) {
             const loadKg = ex.cls.isBodyweightDom
               ? effectiveBodyweightLoad(exObj, ws.weight, index.defaultBwKg)
