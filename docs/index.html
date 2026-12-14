@@ -73,7 +73,13 @@
   <!-- GLOBAL ROUTINE & DATE FILTER BAR -->
   <section id="filterBar" class="filter-bar hidden" aria-label="Zakres i filtry analizy">
     <div class="filter-bar-inner">
-      <div class="mode-switch-row">
+      <div class="filter-mobile-bar">
+        <span id="mobileFilterSummary" class="filter-mobile-summary">Przebyte treningi</span>
+        <button id="toggleMobileFiltersBtn" type="button" class="btn btn-drawer btn-sm" aria-expanded="false">Filtry ▾</button>
+      </div>
+
+      <div id="filterDetailsWrap" class="filter-details-wrap mobile-collapsed">
+        <div class="mode-switch-row">
         <div class="mode-switch-wrap">
           <span class="filter-group-label">Tryb analizy</span>
           <div class="mode-tabs" id="scopeModeTabs" role="tablist" aria-label="Tryb źródła analizy">
@@ -146,6 +152,7 @@
         <div id="tplRotationInfo" class="rotation-info-bar"></div>
         <div id="tplDrawer" class="routines-drawer hidden"></div>
       </div>
+      </div>
     </div>
   </section>
 
@@ -156,6 +163,7 @@
     <!-- EMPTY WELCOME STATE -->
     <section id="emptyStateView" class="empty-welcome">
       <div class="panel welcome-card">
+        <div id="emptyStateContext" class="pill-neutral hidden" style="margin-bottom:10px;"></div>
         <h1>Analizator treningów Strive</h1>
         <p class="muted-lg">
           Wgraj plik <code>.db</code> lub <code>.json</code> ze Strive, żeby sprawdzić bilans planu, objętość na partie, progres siłowy i porównanie bloków. Wszystko liczy się lokalnie w przeglądarce.
@@ -338,10 +346,11 @@
               <h2>Eksport pod AI (<code>strive_llm.md</code>)</h2>
             </div>
           </div>
-          <label class="r-check" style="margin-bottom: 10px;">
+          <label class="r-check" style="margin-bottom: 6px;">
             <input id="exportScopedOnly" type="checkbox" />
             <span>Tylko wybrany filtr rutyn i dat</span>
           </label>
+          <div id="dataScopeNote" class="muted" style="margin-bottom: 10px;"></div>
           <div class="btn-group">
             <button id="aiGenBtn" class="btn btn-primary">Generuj</button>
             <button id="aiDownloadBtn" class="btn btn-ghost">Pobierz .md</button>

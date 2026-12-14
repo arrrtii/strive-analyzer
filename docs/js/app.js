@@ -39,6 +39,10 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
     selectedEid: null,
     mobileDetailOpen: false,
     flagTab: "ISSUES",
+    showAllFlagsMobile: false,
+    showAllChangesMobile: false,
+    showAllMonthlyMobile: false,
+    mobileFiltersOpen: false,
     cmpPresetIdA: "ALL",
     cmpPresetIdB: "ALL",
     cmpRoutinesA: new Set(),
@@ -47,6 +51,7 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
   };
 
   const $ = (id) => document.getElementById(id);
+  const isMobileView = () => window.innerWidth <= 899;
 
   function esc(v) {
     if (v === null || v === undefined) return "";
@@ -117,7 +122,17 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
     }
   }
 
-  function activateTab(tabName) {
+  function updateMobileFilterToggle() {
+    const wrap = $("filterDetailsWrap");
+    const btn = $("toggleMobileFiltersBtn");
+    if (!wrap || !btn) return;
+    wrap.classList.toggle("mobile-collapsed", !state.mobileFiltersOpen);
+    btn.textContent = state.mobileFiltersOpen ? "Zwiń filtry ▴" : "Filtry ▾";
+    btn.setAttribute("aria-expanded", String(state.mobileFiltersOpen));
+    btn.classList.toggle("open", state.mobileFiltersOpen);
+  }
+
+  function activateTab(tabName, fromUserClick = false) {
     document.querySelectorAll(".nav-tab, .m-nav-btn").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.tab === tabName);
     });
@@ -128,10 +143,33 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
       }
       view.classList.toggle("hidden", view.id !== `tab-${tabName}`);
     });
+    const fb = $("filterBar");
+    if (fb) {
+      fb.classList.toggle("hidden", !state.index || tabName === "compare" || tabName === "data");
+    }
+    if (fromUserClick && state.mobileFiltersOpen) {
+      state.mobileFiltersOpen = false;
+      updateMobileFilterToggle();
+    }
     if (state.index) {
       $("emptyStateView").classList.add("hidden");
     } else {
       $("emptyStateView").classList.toggle("hidden", tabName === "data");
+      const ctxEl = $("emptyStateContext");
+      if (ctxEl) {
+        const names = {
+          exercises: "Ćwiczenia i siła",
+          compare: "Porównaj plany",
+          sessions: "Dziennik sesji",
+        };
+        if (names[tabName]) {
+          ctxEl.textContent = `Zakładka: ${names[tabName]} — wgraj plik, aby odblokować`;
+          ctxEl.classList.remove("hidden");
+          if (fromUserClick) showToast(`Najpierw wgraj plik .db, aby otworzyć „${names[tabName]}”.`);
+        } else {
+          ctxEl.classList.add("hidden");
+        }
+      }
     }
   }
 
@@ -156,12 +194,16 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
     state.selectedEid = null;
     state.mobileDetailOpen = false;
     state.flagTab = "ISSUES";
+    state.showAllFlagsMobile = false;
+    state.showAllChangesMobile = false;
+    state.showAllMonthlyMobile = false;
+    state.mobileFiltersOpen = false;
     state.llmMarkdown = "";
     $("aiPreviewBox").value = "";
 
     $("sourceBadge").textContent = sourceName;
     $("emptyStateView").classList.add("hidden");
-    $("filterBar").classList.remove("hidden");
+    updateMobileFilterToggle();
 
     initCompareDefaults();
     renderFilterBar();
@@ -408,6 +450,13 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
       $("activeScopeLabel").textContent = m.sessionCount
         ? `${m.sessionCount} sesji · ${m.firstDate} → ${m.lastDate} (${m.spanWeeks} tyg.)`
         : "0 sesji dla wybranego filtra";
+    }
+
+    if ($("mobileFilterSummary")) {
+      $("mobileFilterSummary").textContent = $("activeScopeLabel").textContent || "Filtry";
+    }
+    if ($("dataScopeNote")) {
+      $("dataScopeNote").textContent = `Aktualnie wybrany filtr: ${$("activeScopeLabel").textContent || "brak"}`;
     }
 
     renderOverview();
@@ -680,6 +729,9 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
       if (!changed.length) {
         $("planChangesWrap").innerHTML = `<div class="empty-msg">Za mało sesji (min. 2 na ćwiczenie).</div>`;
       } else {
+        const mob = isMobileView();
+        const visibleChanged = mob && !state.showAllChangesMobile ? changed.slice(0, 6) : changed;
+        const canExpandChg = mob && changed.length > 6;
         $("planChangesWrap").innerHTML = `
           <div class="resp-table-wrap">
             <table>
@@ -691,7 +743,7 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
                 </tr>
               </thead>
               <tbody>
-                ${changed.map((e) => {
+                ${visibleChanged.map((e) => {
                   const diff = e.startToEndPct;
                   const cls = diff >= 2 ? "tag-progres" : diff <= -3 ? "tag-regres" : "tag-stagnacja";
                   const sign = diff > 0 ? "+" : "";
@@ -712,6 +764,11 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
               </tbody>
             </table>
           </div>
+          ${canExpandChg ? `
+            <button type="button" id="toggleAllChangesBtn" class="btn btn-drawer expand-list-btn">
+              ${state.showAllChangesMobile ? "Zwiń (pokaż 6) ▴" : `Pokaż wszystkie ćwiczenia (${changed.length}) ▾`}
+            </button>
+          ` : ""}
         `;
 
         $("planChangesWrap").querySelectorAll(".plan-jump-row").forEach((row) => {
@@ -722,12 +779,23 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
             renderExercises();
           });
         });
+
+        const chgBtn = $("toggleAllChangesBtn");
+        if (chgBtn) {
+          chgBtn.addEventListener("click", () => {
+            state.showAllChangesMobile = !state.showAllChangesMobile;
+            renderOverview();
+          });
+        }
       }
     }
 
     // Monthly chart & table
     renderMonthlyChart(state.scoped.monthly);
     const revMonthly = [...state.scoped.monthly].reverse();
+    const mobMonth = isMobileView();
+    const visMonthly = mobMonth && !state.showAllMonthlyMobile ? revMonthly.slice(0, 6) : revMonthly;
+    const canExpandMon = mobMonth && revMonthly.length > 6;
     $("monthlyTableWrap").innerHTML = revMonthly.length
       ? `
         <table>
@@ -741,7 +809,7 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
             </tr>
           </thead>
           <tbody>
-            ${revMonthly.map((r) => `
+            ${visMonthly.map((r) => `
               <tr>
                 <td>${esc(r.month)}</td>
                 <td class="num">${r.sessions}</td>
@@ -752,8 +820,21 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
             `).join("")}
           </tbody>
         </table>
+        ${canExpandMon ? `
+          <button type="button" id="toggleAllMonthlyBtn" class="btn btn-drawer expand-list-btn">
+            ${state.showAllMonthlyMobile ? "Zwiń miesiące (pokaż 6) ▴" : `Pokaż wszystkie miesiące (${revMonthly.length}) ▾`}
+          </button>
+        ` : ""}
       `
       : "";
+
+    const monBtn = $("toggleAllMonthlyBtn");
+    if (monBtn) {
+      monBtn.addEventListener("click", () => {
+        state.showAllMonthlyMobile = !state.showAllMonthlyMobile;
+        renderOverview();
+      });
+    }
 
     // Volume bars scaled per muscle group against its own physiological MRV (100% = MRV)
     const shortVolZone = (z) => {
@@ -833,6 +914,7 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
     $("flagFilterPills").querySelectorAll(".chip-mini").forEach((btn) => {
       btn.addEventListener("click", () => {
         state.flagTab = btn.dataset.ftab;
+        state.showAllFlagsMobile = false;
         renderEdgeFlagsPanel();
       });
     });
@@ -843,9 +925,13 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
       return;
     }
 
+    const mobFlags = isMobileView();
+
     if (state.flagTab === "SUPPRESSED") {
+      const visSup = mobFlags && !state.showAllFlagsMobile ? suppressed.slice(0, 4) : suppressed;
+      const canExpandSup = mobFlags && suppressed.length > 4;
       wrap.innerHTML = suppressed.length
-        ? suppressed.map((s) => `
+        ? visSup.map((s) => `
             <div class="insight-row">
               <div class="insight-head">
                 <span class="tag tag-info">WYCISZONA</span>
@@ -853,8 +939,19 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
               </div>
               <div class="insight-body">Zastąpiona przez: <strong>${esc(s.suppressedByTitle || s.suppressedBy)}</strong></div>
             </div>
-          `).join("")
+          `).join("") + (canExpandSup ? `
+            <button type="button" id="toggleAllFlagsBtn" class="btn btn-drawer expand-list-btn">
+              ${state.showAllFlagsMobile ? "Zwiń (pokaż 4) ▴" : `Pokaż wszystkie (${suppressed.length}) ▾`}
+            </button>
+          ` : "")
         : `<div class="empty-msg">Brak wyciszonych reguł.</div>`;
+      const fBtn = $("toggleAllFlagsBtn");
+      if (fBtn) {
+        fBtn.addEventListener("click", () => {
+          state.showAllFlagsMobile = !state.showAllFlagsMobile;
+          renderEdgeFlagsPanel();
+        });
+      }
       return;
     }
 
@@ -872,8 +969,11 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
       return "INFO";
     };
 
+    const visFlags = mobFlags && !state.showAllFlagsMobile ? filtered.slice(0, 4) : filtered;
+    const canExpandFlags = mobFlags && filtered.length > 4;
+
     wrap.innerHTML = filtered.length
-      ? filtered.map((f) => `
+      ? visFlags.map((f) => `
           <div class="insight-row">
             <div class="insight-head" style="flex-wrap:wrap;">
               <span class="tag ${tagClass(f.severity)}">${typeLabel(f)}</span>
@@ -889,8 +989,20 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
               </details>
             ` : ""}
           </div>
-        `).join("")
+        `).join("") + (canExpandFlags ? `
+          <button type="button" id="toggleAllFlagsBtn" class="btn btn-drawer expand-list-btn">
+            ${state.showAllFlagsMobile ? "Zwiń (pokaż 4) ▴" : `Pokaż wszystkie (${filtered.length}) ▾`}
+          </button>
+        ` : "")
       : `<div class="empty-msg">${state.flagTab === "ISSUES" ? "Brak alertów — przejrzyj Plusy lub Wszystkie." : "Brak wpisów w tej kategorii."}</div>`;
+
+    const fBtn = $("toggleAllFlagsBtn");
+    if (fBtn) {
+      fBtn.addEventListener("click", () => {
+        state.showAllFlagsMobile = !state.showAllFlagsMobile;
+        renderEdgeFlagsPanel();
+      });
+    }
   }
 
   function renderMonthlyChart(rows) {
@@ -1422,10 +1534,17 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
   function bindEvents() {
     document.querySelectorAll(".nav-tab, .m-nav-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
-        activateTab(btn.dataset.tab);
+        activateTab(btn.dataset.tab, true);
         window.scrollTo({ top: 0 });
       });
     });
+
+    if ($("toggleMobileFiltersBtn")) {
+      $("toggleMobileFiltersBtn").addEventListener("click", () => {
+        state.mobileFiltersOpen = !state.mobileFiltersOpen;
+        updateMobileFilterToggle();
+      });
+    }
 
     $("themeToggleBtn").addEventListener("click", () => {
       const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
@@ -1636,7 +1755,13 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
       if (file) handleFile(file);
     });
 
+    let wasMobileView = isMobileView();
     window.addEventListener("resize", () => {
+      const nowMobile = isMobileView();
+      if (state.index && nowMobile !== wasMobileView) {
+        wasMobileView = nowMobile;
+        renderOverview();
+      }
       if (state.index && getCurrentTab() === "exercises") renderExercises();
     });
   }
