@@ -277,7 +277,7 @@
       { "muscle_id": "glutes", "name_pl": "Pośladki", "strive_body_part_tokens": ["glutes"], "mv_sets": 2, "mev_sets": 4, "mav_sets_min": 8, "mav_sets_max": 16, "mrv_sets": 20, "max_effective_sets_per_session": 8 },
       { "muscle_id": "calves", "name_pl": "Łydki", "strive_body_part_tokens": ["calves"], "mv_sets": 4, "mev_sets": 8, "mav_sets_min": 12, "mav_sets_max": 18, "mrv_sets": 24, "max_effective_sets_per_session": 10 },
       { "muscle_id": "abs_core", "name_pl": "Brzuch i Core", "strive_body_part_tokens": ["abs", "core", "obliques"], "mv_sets": 2, "mev_sets": 4, "mav_sets_min": 8, "mav_sets_max": 16, "mrv_sets": 22, "max_effective_sets_per_session": 8 },
-      { "muscle_id": "erector_spinae", "name_pl": "Prostowniki grzbietu", "strive_body_part_tokens": ["lowerback"], "mv_sets": 2, "mev_sets": 4, "mav_sets_min": 6, "mav_sets_max": 12, "mrv_sets": 16, "max_effective_sets_per_session": 6 }
+      { "muscle_id": "erector_spinae", "name_pl": "Prostowniki grzbietu", "strive_body_part_tokens": ["erectors", "lowerback"], "mv_sets": 2, "mev_sets": 4, "mav_sets_min": 6, "mav_sets_max": 12, "mrv_sets": 16, "max_effective_sets_per_session": 6 }
     ],
     "exercise_categories_matrix": [
       {
@@ -573,6 +573,20 @@
         "sfr_1_to_5": 5,
         "resistance_profile_family": "hip_accessory_iso",
         "example_exercises": ["Hip Adduction (Machine)", "Hip Abduction (Machine)", "Cable Glute Kickback"]
+      },
+      {
+        "category_id": "front_delt_isolation",
+        "name_pl": "Izolacja przedniego aktonu barków (Wznosy przodem)",
+        "primary_pattern_id": "hypertrophy_isolation",
+        "auxiliary_pattern_ids": [],
+        "is_compound": false,
+        "push_pull_direction": "push",
+        "direct_muscles_1_0": ["front_delts"],
+        "synergist_muscles_0_5": [],
+        "axial_fatigue_1_to_5": 1,
+        "sfr_1_to_5": 5,
+        "resistance_profile_family": "front_delt_raise",
+        "example_exercises": ["Dumbbell Front Raise", "Cable Front Raise", "Plate Front Raise"]
       }
     ]
   }

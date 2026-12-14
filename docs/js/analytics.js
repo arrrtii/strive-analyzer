@@ -54,9 +54,10 @@
     { category_id: "core_anti_rotation", primary_pattern_id: "core_anti_rotation", auxiliary_pattern_ids: [], is_compound: false, push_pull_direction: "neutral", direct_muscles_1_0: ["abs_core"], synergist_muscles_0_5: [], axial_fatigue_1_to_5: 1, sfr_1_to_5: 5, resistance_profile_family: "trunk_stability" },
     { category_id: "traps_forearm_isolation", primary_pattern_id: "hypertrophy_isolation", auxiliary_pattern_ids: [], is_compound: false, push_pull_direction: "pull", direct_muscles_1_0: ["traps_upper"], synergist_muscles_0_5: ["forearms"], axial_fatigue_1_to_5: 1, sfr_1_to_5: 5, resistance_profile_family: "scapular_elevation" },
     { category_id: "glute_leg_accessory_isolation", primary_pattern_id: "hypertrophy_isolation", auxiliary_pattern_ids: [], is_compound: false, push_pull_direction: "neutral", direct_muscles_1_0: ["glutes"], synergist_muscles_0_5: [], axial_fatigue_1_to_5: 1, sfr_1_to_5: 5, resistance_profile_family: "hip_accessory_iso" },
+    { category_id: "front_delt_isolation", primary_pattern_id: "hypertrophy_isolation", auxiliary_pattern_ids: [], is_compound: false, push_pull_direction: "push", direct_muscles_1_0: ["front_delts"], synergist_muscles_0_5: [], axial_fatigue_1_to_5: 1, sfr_1_to_5: 5, resistance_profile_family: "front_delt_raise" },
   ];
 
-  const UNILATERAL_NAME_RE = /\b(single|one arm|one leg|jednorącz|jednonóż|bulgarian|bułgar|lunge|wykrok|step up|pallof|alternate|naprzem)\b/i;
+  const UNILATERAL_NAME_RE = /(\b(single[\s-]*(arm|leg)|one[\s-]*(arm|leg)|1[\s-]*(arm|leg)|bulgarian|pistol|suitcase|concentration|archer curl|pallof|unilateral|cossack|lunge|step[\s-]*up|alternat\w*)\b|jednorącz|jednonóż|jednoręk|jednonog|pojedyncz[aąe]?\s*(r[ęe]k|nog)|jedn[aą]\s*(r[ęe]k|nog)|bułgar|wykrok|zakrok|naprzem|jednostronn)/i;
   const UNILATERAL_NOTE_RE = /(jednorącz|jednonóż|single|one\s*arm|one\s*leg|l\/p|prawa\/lewa)/i;
   const OTHER_GYM_RE = /(onegym|duża brama|inna siłownia|interfit)/i;
 
@@ -131,6 +132,17 @@
     return w * (1 + r / 30);
   }
 
+  function effectiveBodyweightLoad(exObj, loggedWeight, defaultBwKg) {
+    const w = Number(loggedWeight || 0);
+    const bw = Number(defaultBwKg || 75);
+    const cat = String((exObj && exObj.category) || "").toLowerCase();
+    if (w <= 0) return bw;
+    if (cat === "bodyweight" && w >= Math.max(40, 0.55 * bw)) {
+      return w;
+    }
+    return bw + w;
+  }
+
   function median(nums) {
     if (!nums.length) return null;
     const s = [...nums].sort((a, b) => a - b);
@@ -175,108 +187,181 @@
   }
 
   function resolveCategoryId(exObj, name, bpTokens, pat, isUnilateral) {
+    // 0. Non-strength / Cardio / Mobility / Rehab activities (must not pollute lifting sets or trigger bad-order)
+    const isCoreIsometricName = /(plank|deska|hollow|dead bug|bird dog|\bl[\s-]*sit\b|stomach vacuum|side bend|suitcase|ab[\s-]*wheel|ab[\s-]*rollout)/i.test(name);
+    const hasStrengthBackToken = bpTokens.some((t) => ["lats", "upperback", "back", "traps", "reardelts"].includes(t));
+    if (
+      exObj.category === "cardio" ||
+      bpTokens.includes("cardio") ||
+      bpTokens.includes("neck") ||
+      (exObj.category === "duration" && !isCoreIsometricName) ||
+      (!hasStrengthBackToken && /(wioślarz|ergometr|rowing machine|ski erg|treadmill|orbitrek|eliptical|elliptical|stair master|air bike|jump rope|skakank|double under|running|bieganie|cycling|swimming|pływanie|skating|pilates|yoga|joga|stretching|rozciąganie|mobility|foam roll|burpee|jumping jack|pajacyk|battle rope|ball slam|wallball|neck (flexion|extension)|wyprost szyi|zgięcie szyi)/i.test(name))
+    ) {
+      return { categoryId: "core_anti_rotation", profileSubtype: "non_strength", isNonStrength: true };
+    }
+
     // 1. Unambiguous isolation / core / calf patterns by exercise NAME first (never raw multi-muscle bpTokens here,
     //    so compounds like "T-bar row" or "Bench Press" aren't hijacked by secondary/tag tokens like "biceps" or "triceps")
-    if (/(crunch|leg raise|allah|modlitw|brzuch|brzuszk|plank|deska|ab wheel|pallof|woodchop|russian twist|spięcia brzucha|scyzoryk|hollow|hanging knee|dragon flag)/i.test(name)) {
-      return { categoryId: "core_anti_rotation", profileSubtype: "trunk_stability" };
+    if (/(crunch|leg raise|knee raise|unoszenie kolan|allah|modlitw|brzuch|brzuszk|plank|deska|ab[\s-]*wheel|ab[\s-]*rollout|rollout|kółko.*brzuch|pallof|woodchop|russian twist|spięcia brzucha|scyzoryk|hollow|toes to bar|v[\s-]*up|suitcase walk|suitcase carry|side bend|zgięcia do boku|dead bug|bird dog|windshield|dragon flag|\bsit[\s-]*ups?\b|ghd sit|\bl[\s-]*sit\b|stomach vacuum|landmine.*rotat|turkish get up)/i.test(name)) {
+      const coreSubtype = /(pallof|woodchop|russian twist|suitcase|side bend|landmine.*rotat|windshield)/i.test(name)
+        ? "core_anti_rotation_obliques"
+        : /(plank|deska|hollow|ab[\s-]*wheel|ab[\s-]*rollout|dead bug|bird dog|\bl[\s-]*sit\b)/i.test(name)
+          ? "core_anti_extension_plank"
+          : /(leg raise|knee raise|toes to bar|unoszenie kolan|dragon flag|v[\s-]*up)/i.test(name)
+            ? "core_pelvic_tilt_raise"
+            : "core_spinal_flexion";
+      return { categoryId: "core_anti_rotation", profileSubtype: coreSubtype };
     }
-    if (/(calf|łydk|wspięc.*palc|donkey calf|soleus)/i.test(name) || bpTokens.includes("calves")) {
-      return { categoryId: "calves_isolation", profileSubtype: "ankle_plantarflexion" };
+    if (/(calf|calves|łydk|wspięc|donkey calf|soleus|tibialis|piszczel)/i.test(name) || bpTokens.includes("calves")) {
+      const calfSubtype = /(seated|siedząc)/i.test(name)
+        ? "ankle_seated_soleus"
+        : /(tibialis|piszczel)/i.test(name)
+          ? "ankle_dorsiflexion_tibialis"
+          : "ankle_standing_gastroc";
+      return { categoryId: "calves_isolation", profileSubtype: calfSubtype };
     }
-    if (/(leg extension|prostowanie nóg|prostowanie podudzi)/i.test(name)) {
+    if (/(leg extension|prostowanie nóg|prostowanie podudzi|reverse nordic|odwrócony nordic)/i.test(name)) {
       return { categoryId: "quad_isolation", profileSubtype: "knee_extension_iso" };
     }
-    if (/(leg curl|hamstring\s*curl|uginan.*(nóg|podudzi|kolan|dwugłow)|nordic)/i.test(name)) {
-      return { categoryId: "hamstring_isolation", profileSubtype: "knee_flexion_iso" };
+    if (/(leg curl|hamstring[\s-]*curl|uginan.*(nóg|podudzi|kolan|dwugłow|jednej nogi)|nordic|żuraw|glute ham raise|\bghr\b)/i.test(name)) {
+      const hamSubtype = /(seated|siedząc)/i.test(name)
+        ? "knee_flexion_seated"
+        : /(nordic|glute ham|\bghr\b|żuraw)/i.test(name)
+          ? "knee_flexion_eccentric"
+          : "knee_flexion_lying_standing";
+      return { categoryId: "hamstring_isolation", profileSubtype: hamSubtype };
     }
-    if (/(hip\s*adduct|hip\s*abduct|adduction|abduction|przywodz|odwodz|glute kickback|kickback.*pośl)/i.test(name)) {
-      return { categoryId: "glute_leg_accessory_isolation", profileSubtype: /(abduct|odwodz)/i.test(name) ? "hip_abduction" : "hip_adduction_or_kickback" };
+    if (/(hip[\s-]*adduct|hip[\s-]*abduct|adduct|abduct|przywodz|odwodz|glute[\s-]*kickback|glute[\s-]*side[\s-]*kick|side[\s-]*kick.*glute|glute[\s-]*pushdown|wypychanie nogi w dół|kickback.*pośl)/i.test(name)) {
+      const accSubtype = /(adduct|przywodz)/i.test(name)
+        ? "hip_adduction"
+        : /(abduct|odwodz|side[\s-]*kick)/i.test(name)
+          ? "hip_abduction"
+          : "hip_kickback_iso";
+      return { categoryId: "glute_leg_accessory_isolation", profileSubtype: accSubtype };
     }
-    if (/(rear delt|face pull|facepull|reverse fly|reverse pec|odwrotne rozpi|tył bark|rotator|external rotation|cuban)/i.test(name)) {
+    if (/(rear delt|face[\s-]*pull|reverse fly|reverse pec|odwrotne rozpi|tył bark|rotator|external rotation|cuban|powell raise|\b[ytw][\s-]*raise|incline [ytw] raise|wznosy ramion [ytw]|reverse raise|wznosy.*do tyłu|pull[\s-]*apart|rozciąganie gumy)/i.test(name)) {
       return { categoryId: "rear_delt_rotator_isolation", profileSubtype: "rear_delt_external_rotation" };
     }
-    if (/(lateral raise|wznosy bokiem|wznos.*bok|upright row|podciąganie sztangi wzdłuż)/i.test(name)) {
-      return { categoryId: "side_delt_isolation", profileSubtype: "side_delt_abduction" };
+    if (/(lateral raise|lu raise|wznosy.*bok|wznos.*bok|upright row|podciąganie sztangi (wzdłuż|pod brod))/i.test(name)) {
+      return { categoryId: "side_delt_isolation", profileSubtype: /(upright row|podciąganie sztangi)/i.test(name) ? "upright_row_abduction" : "side_delt_abduction" };
     }
-    if (/(chest fly|pec deck|crossover|butterfly|rozpięt|krzyżowan.*lin)/i.test(name) || (bpTokens.includes("chest") && /\bfly\b/i.test(name))) {
+    if (/(front raise|wznosy.*prz[oó]d|wznos.*prz[oó]d)/i.test(name)) {
+      return { categoryId: "front_delt_isolation", profileSubtype: "front_delt_raise" };
+    }
+    if (/(chest fly|pec[\s-]*deck|crossover|butterfly|rozpięt|krzyżowan.*lin|cable fly|svend press|plate press)/i.test(name) || (bpTokens.includes("chest") && /\bfly\b/i.test(name))) {
       return { categoryId: "chest_isolation_fly", profileSubtype: "chest_fly" };
     }
-    if (/(francusk|skullcrusher|tricep|pushdown|push\s*down|prostowan.*ram|prostowan.*wyciąg|lin.*tricep|kickback.*tricep)/i.test(name)) {
-      return { categoryId: "triceps_isolation", profileSubtype: "elbow_extension" };
+    if (
+      /(bench dip|tricep[\s-]*dip|podporze tyłem|francusk|french press|skull[\s-]*crusher|tate press|jm press|diamond push[\s-]*up|pompki diament|tricep|prostowan.*ram|prostowan.*wyciąg|lin.*tricep|kickback.*tricep)/i.test(name) ||
+      (/(push[\s-]*down)/i.test(name) && !/(straight.?arm|lat|glute|leg|hip)/i.test(name)) ||
+      (/\bkickback\b/i.test(name) && !/(glute|pośl|leg|hip|nog)/i.test(name))
+    ) {
+      const triSubtype = /(overhead|zza głowy|french|francusk|katana)/i.test(name)
+        ? "elbow_extension_overhead"
+        : "elbow_extension_neutral";
+      return { categoryId: "triceps_isolation", profileSubtype: triSubtype };
     }
-    if (/(shrug|szrugs|kaptur|farmer|wrist curl|nadgarst|przedram)/i.test(name)) {
-      return { categoryId: "traps_forearm_isolation", profileSubtype: "scapular_elevation" };
+    if (/(shrug|szrugs|wzruszanie ramion|kaptur|farmer|spacer farmer|wrist curl|wrist extension|nadgarst|przedram|dead hang|zwis na drążku|plate pinch|grip trainer)/i.test(name)) {
+      const trapSubtype = /(wrist|nadgarst|przedram|farmer|dead hang|zwis|pinch|grip trainer)/i.test(name)
+        ? "forearm_grip"
+        : "scapular_elevation";
+      return { categoryId: "traps_forearm_isolation", profileSubtype: trapSubtype };
     }
-    if (/(bicep|curl|uginan.*(ram|sztang|hant|modlit|wyc)|modlitewnik|młotk|hammer\s*curl|preacher|bayesian|spider)/i.test(name) && !/(jefferson)/i.test(name)) {
-      return { categoryId: "biceps_isolation", profileSubtype: "elbow_flexion" };
+    if (/(bicep|curl|uginan.*(ram|sztang|hant|modlit|wyc|oparc|link)|modlitewnik|młotk|hammer[\s-]*curl|preacher|bayesian|spider|zottman|archer curl|concentration|drag curl|waiter curl|reverse curl)/i.test(name) && !/(jefferson|hamstring|leg curl|dwugłow)/i.test(name)) {
+      const biSubtype = /(hammer|młotk|zottman|reverse curl)/i.test(name)
+        ? "elbow_flexion_hammer"
+        : /(bayesian|incline|skos)/i.test(name)
+          ? "elbow_flexion_lengthened"
+          : "elbow_flexion_midrange";
+      return { categoryId: "biceps_isolation", profileSubtype: biSubtype };
     }
 
     // 2. Primary compound movement patterns (movement_pattern + exercise name + primary muscle tokens)
-    if (pat === "verticalPull" || /(pull up|chin up|pulldown|podciągan|ściąganie\s*(drążk|wyciągu górn|z góry|pionow)|pullover|narciarz)/i.test(name)) {
-      return { categoryId: "vertical_pull_compound", profileSubtype: /(pullover|narciarz)/i.test(name) ? "vertical_pull_straight_arm" : "vertical_pull" };
+    if (/(inverted row|australian pull|wiosłowanie australijskie|renegade row)/i.test(name)) {
+      return { categoryId: "horizontal_row_supported", profileSubtype: "horizontal_pull_supported" };
     }
-    if (pat === "horizontalPull" || /(\brow\b|\brows\b|wiosł|t-bar|t bar|pendlay|yates|meadows|seal row)/i.test(name) || ((bpTokens.includes("lats") || bpTokens.includes("upperback")) && pat !== "verticalPull")) {
-      if (/(chest supported|podparciem|cable|wyciąg|seated|maszyn|machine|one arm|single arm|jednorącz|meadows|inverted|seal row)/i.test(name)) {
+    if (pat === "verticalPull" || /(pull[\s-]*ups?|chin[\s-]*ups?|pulldown|podciągan|ściąganie\s*(drążk|wyciągu górn|z góry|pionow|szerok|wąsk)|pull[\s-]*over|przenoszenie hantla|narciarz|lat[\s-]*prayer|straight.?arm.*(pulldown|push[\s-]*down)|muscle[\s-]*up)/i.test(name)) {
+      return { categoryId: "vertical_pull_compound", profileSubtype: /(pull[\s-]*over|przenoszenie|narciarz|lat[\s-]*prayer|straight.?arm)/i.test(name) ? "vertical_pull_straight_arm" : "vertical_pull" };
+    }
+    if (pat === "horizontalPull" || /(\brow\b|\brows\b|wiosł|t[\s-]*bar|pendlay|yates|meadows|seal row|sled pull|ciągnięcie sanek)/i.test(name) || ((bpTokens.includes("lats") || bpTokens.includes("upperback")) && pat !== "verticalPull")) {
+      if (/(chest supported|podparciem|cable|wyciąg|seated|siedząc|maszyn|machine|lever|hammer|smith|one[\s-]*arm|single[\s-]*arm|jednorącz|pojedyncz|meadows|inverted|seal row|low row|sled pull|ciągnięcie sanek)/i.test(name) || exObj.category === "machine" || exObj.category === "cable" || exObj.category === "smith") {
         return { categoryId: "horizontal_row_supported", profileSubtype: "horizontal_pull_supported" };
       }
-      if (/(bent over|pendlay|barbell|sztang|t-bar|t bar|yates)/i.test(name)) {
+      if (/(bent over|pendlay|barbell|sztang|t[\s-]*bar|yates|gorilla)/i.test(name)) {
         return { categoryId: "horizontal_row_axial", profileSubtype: "horizontal_pull_axial" };
       }
       return { categoryId: "horizontal_row_supported", profileSubtype: "horizontal_pull_supported" };
     }
-    if (pat === "squat" || pat === "lungeSingleLeg" || /(squat|przysiad|leg press|suwnic|wypychanie.*nóg|wycisk.*nóg|wycisk.*suwn|lunge|wykrok|hack squat|pendulum|split squat|bułgar|v-squat|sissy)/i.test(name) || bpTokens.includes("quads")) {
+    if (pat === "squat" || pat === "lungeSingleLeg" || /(squat|przysiad|leg press|suwnic|wypychanie.*nóg|wycisk.*nóg|wycisk.*suwn|lunge|wykrok|zakrok|step[\s-]*up|wchodzenie na podwyższenie|hack squat|pendulum|split squat|bułgar|pistol|v[\s-]*squat|sissy|thruster|box jump|wskakiwanie|sled push|pchanie sanek)/i.test(name) || bpTokens.includes("quads")) {
       if (pat === "lungeSingleLeg" || isUnilateral) {
         return { categoryId: "knee_dominant_unilateral", profileSubtype: "single_leg_squat" };
       }
-      if (/(hack squat|pendulum|leg press|suwnic|smith|belt squat|goblet|sissy|v-squat|wypychanie)/i.test(name)) {
+      if (/(hack squat|pendulum|leg press|suwnic|smith|belt squat|goblet|sissy|syzyf|v[\s-]*squat|wypychanie|squat.*(maszyn|machine)|maszyn.*przysiad|roman chair squat|krześle rzymskim|box jump|wskakiwanie|sled push|pchanie sanek|chair squat)/i.test(name) || exObj.category === "machine" || exObj.category === "smith") {
         return { categoryId: "knee_dominant_supported", profileSubtype: /(press|suwnic|wypychan)/i.test(name) ? "leg_press" : "hack_squat" };
       }
-      return { categoryId: "knee_dominant_axial", profileSubtype: /(front squat|przedni)/i.test(name) ? "squat_front" : "squat_back" };
+      return { categoryId: "knee_dominant_axial", profileSubtype: /(front squat|przedni|overhead squat)/i.test(name) ? "squat_front" : "squat_back" };
     }
-    if (/(hip thrust|glute bridge|mostek.*biodr|back extension|wyprosty tułowia|hyperextension|ławka rzymska|45.?deg|reverse hyper)/i.test(name)) {
+    if (/(hip thrust|glute bridge|kas glute|booty builder|glute drive|glute builder|unoszenie bioder|mostek.*biodr|back extension|unoszenie tułowia|wyprosty tułowia|hyperextension|ławka rzymska|ławeczk.*śmierci|45.?deg|reverse[\s-]*hyper|superman)/i.test(name)) {
       return { categoryId: "glute_dominant_hip_extension", profileSubtype: "hip_extension_supported" };
     }
-    if (pat === "hinge" || /(deadlift|romanian|rdl|martwy|rumuńsk|good morning|dzień dobry|stiff leg|sldl|pull.?through|jefferson)/i.test(name) || bpTokens.includes("hamstrings")) {
-      return { categoryId: "hip_hinge_axial", profileSubtype: /(romanian|rdl|rumuńsk|stiff)/i.test(name) ? "hinge_rdl" : "hinge_deadlift" };
+    if (pat === "hinge" || /(deadlift|romanian|\brdl\b|martwy|rumuńsk|good morning|dzień dobry|stiff leg|\bsldl\b|pull[\s-]*through|rack pull|kettlebell swing|jefferson|\bclean\b|power clean|hang clean|\bsnatch\b|high pull)/i.test(name) || bpTokens.includes("hamstrings")) {
+      return { categoryId: "hip_hinge_axial", profileSubtype: /(romanian|\brdl\b|rumuńsk|stiff|\bsldl\b)/i.test(name) ? "hinge_rdl" : "hinge_deadlift" };
     }
-    if (pat === "verticalPush" || (/(overhead press|ohp|military|żołniers|shoulder press|wycisk.*nad głow|wycisk.*bark|arnold press|pike push|landmine press)/i.test(name) && !/(lateral raise|front raise|rear delt|face pull|wznos)/i.test(name))) {
-      return { categoryId: "vertical_press_compound", profileSubtype: "vertical_press" };
-    }
-    if (pat === "horizontalPush" || /(bench press|chest press|\bdip\b|\bdips\b|poręcz|wycisk.*ławk|wycisk.*klat|wycisk.*sztang.*leż|wycisk.*hantl.*leż|wycisk.*skos|push up|pompki)/i.test(name) || bpTokens.includes("chest")) {
+    // Note: in Strive, chest Dips have movement_pattern === "verticalPush" & body_parts === "chest,triceps" — keep Dip in horizontalPush and Handstand/Pike in verticalPush
+    if (
+      (pat === "horizontalPush" || /\b(dip|dips)\b|poręcz|bench press|chest press|floor press|svend press|wycisk.*(ławk|klat|sztang.*leż|hantl.*leż|skos)|push[\s-]*ups?|pompki/i.test(name) || bpTokens.includes("chest")) &&
+      !/(handstand|stojąc na rękach|pike[\s-]*(press|push))/i.test(name)
+    ) {
       const profileSubtype = /(incline|skos dodatni|skośn)/i.test(name)
         ? "horizontal_press_incline"
-        : /(decline|dip|poręcz)/i.test(name)
+        : /(decline|\bdip|\bdips\b|poręcz)/i.test(name)
           ? "horizontal_press_decline_dip"
           : "horizontal_press_flat";
       return { categoryId: "horizontal_press_compound", profileSubtype };
     }
+    if (pat === "verticalPush" || /(overhead press|\bohp\b|military|żołniers|shoulder press|wycisk.*nad głow|wycisk.*bark|arnold press|pike[\s-]*(press|push)|handstand[\s-]*push|pompki stojąc na rękach|landmine.*press|push press|\bz[\s-]*press\b|viking press|split jerk|\bjerk\b)/i.test(name)) {
+      return { categoryId: "vertical_press_compound", profileSubtype: "vertical_press" };
+    }
 
     // 3. Body-part token fallbacks for custom/unusual exercise names that had no clear name or movement_pattern match
+    if (bpTokens.includes("adductors")) {
+      return { categoryId: "glute_leg_accessory_isolation", profileSubtype: "hip_adduction" };
+    }
     if (bpTokens.includes("sidedelts")) {
       return { categoryId: "side_delt_isolation", profileSubtype: "side_delt_abduction" };
     }
     if (bpTokens.includes("reardelts")) {
       return { categoryId: "rear_delt_rotator_isolation", profileSubtype: "rear_delt_external_rotation" };
     }
-    if (bpTokens.includes("glutes") || bpTokens.includes("lowerback")) {
+    if (bpTokens.includes("glutes") || bpTokens.includes("erectors") || bpTokens.includes("lowerback")) {
       return { categoryId: "glute_dominant_hip_extension", profileSubtype: "hip_extension_supported" };
     }
+    if (bpTokens.includes("back")) {
+      return { categoryId: "horizontal_row_supported", profileSubtype: "horizontal_pull_supported" };
+    }
+    if (bpTokens.includes("legs")) {
+      return { categoryId: "knee_dominant_supported", profileSubtype: "leg_press" };
+    }
     if (bpTokens.some((b) => ["abs", "core", "obliques"].includes(b))) {
-      return { categoryId: "core_anti_rotation", profileSubtype: "trunk_stability" };
+      return { categoryId: "core_anti_rotation", profileSubtype: "core_spinal_flexion" };
     }
     if (bpTokens.includes("traps") || bpTokens.includes("forearms")) {
       return { categoryId: "traps_forearm_isolation", profileSubtype: "scapular_elevation" };
     }
-    if (bpTokens.includes("biceps")) {
-      return { categoryId: "biceps_isolation", profileSubtype: "elbow_flexion" };
+    if (bpTokens.includes("biceps") || bpTokens.includes("arms")) {
+      return { categoryId: "biceps_isolation", profileSubtype: "elbow_flexion_midrange" };
     }
     if (bpTokens.includes("triceps")) {
-      return { categoryId: "triceps_isolation", profileSubtype: "elbow_extension" };
+      return { categoryId: "triceps_isolation", profileSubtype: "elbow_extension_neutral" };
     }
-    if (bpTokens.includes("frontdelts") || bpTokens.includes("shoulders")) {
-      return /(front raise|wznosy przodem)/i.test(name)
-        ? { categoryId: "vertical_press_compound", profileSubtype: "vertical_press" }
-        : { categoryId: "side_delt_isolation", profileSubtype: "side_delt_abduction" };
+    if (bpTokens.includes("frontdelts")) {
+      if (/(press|wycisk)/i.test(name)) {
+        return { categoryId: "vertical_press_compound", profileSubtype: "vertical_press" };
+      }
+      return { categoryId: "front_delt_isolation", profileSubtype: "front_delt_raise" };
+    }
+    if (bpTokens.includes("shoulders")) {
+      return { categoryId: "side_delt_isolation", profileSubtype: "side_delt_abduction" };
     }
     return { categoryId: "core_anti_rotation", profileSubtype: "other", isUnclassifiedFallback: true };
   }
@@ -290,13 +375,16 @@
     const isUnilateral = Boolean(pat === "lungeSingleLeg" || UNILATERAL_NAME_RE.test(name));
     const countDoubleVolume = Boolean(Number(exObj.count_double_volume || 0) === 1);
     const resolved = resolveCategoryId(exObj, name, bpTokens, pat, isUnilateral);
-    const { categoryId, profileSubtype, isUnclassifiedFallback } = resolved;
+    const { categoryId, profileSubtype, isUnclassifiedFallback, isNonStrength } = resolved;
     const cat = catMap.get(categoryId) || catMap.values().next().value;
 
     const isBodyweightDom = Boolean(
       exObj.category === "bodyweight" ||
       exObj.category === "assistedBodyweight" ||
-      /(pull up|chin up|dip|push up|podciągan|leg raise|crunch|plank|ab wheel|inverted row|pompki|wznosy nóg|brzuszki|back extension)/i.test(name)
+      exObj.category === "weigtedBodyweight" ||
+      exObj.category === "weightedBodyweight" ||
+      exObj.category === "reps" ||
+      /(pull[\s-]*ups?|chin[\s-]*ups?|dips?|push[\s-]*ups?|podciągan|leg raise|crunch|plank|ab[\s-]*wheel|inverted row|pompki|wznosy nóg|brzuszki|back extension|handstand|pike[\s-]*(press|push)|muscle[\s-]*up|sissy)/i.test(name)
     );
 
     const directMuscles = cat.direct_muscles_1_0 || [];
@@ -327,6 +415,7 @@
       isUnilateral,
       countDoubleVolume,
       isBodyweightDom,
+      isNonStrength: Boolean(isNonStrength),
       pushOrPull: cat.push_pull_direction === "neutral" ? null : cat.push_pull_direction,
       region,
       resistanceProfile: profileSubtype,
@@ -479,7 +568,23 @@
       }));
 
     const bwPoints = measurements.filter((m) => Number(m.weight || 0) > 0);
-    const defaultBwKg = bwPoints.length ? bwPoints[bwPoints.length - 1].weight : 75;
+    const prBwPoints = [...(raw.personal_records || [])]
+      .filter((pr) => Number(pr.bodyweight_kg || 0) > 0)
+      .sort((a, b) => (toSec(a.achieved_at) || 0) - (toSec(b.achieved_at) || 0));
+    const loggedBwSetWeights = [];
+    for (const rel of raw.routine_exercise_logs || []) {
+      const exDef = exMap.get(String(rel.exercise_id)) || {};
+      if (String(exDef.category || "").toLowerCase() !== "bodyweight") continue;
+      for (const s of setsByRel.get(String(rel.id)) || []) {
+        const w = Number(s.weight || 0);
+        if (s.type !== "warmup" && w >= 40 && w <= 220) loggedBwSetWeights.push(w);
+      }
+    }
+    const defaultBwKg = bwPoints.length
+      ? Number(bwPoints[bwPoints.length - 1].weight)
+      : (prBwPoints.length
+        ? Number(prBwPoints[prBwPoints.length - 1].bodyweight_kg)
+        : (loggedBwSetWeights.length ? roundTo(median(loggedBwSetWeights), 1) : 75));
 
     const routineMetaMap = new Map();
     const sessions = [];
@@ -537,7 +642,7 @@
 
           let isOutlier = false;
           let outlierReason = null;
-          if (!item.isEffW && reps !== null && reps > 0) {
+          if (!item.isEffW && !cls.isNonStrength && reps !== null && reps > 0) {
             const e1 = weight !== null && weight > 0 ? calcE1rm(weight, reps) : null;
             if (medW && medW >= 4 && weight !== null && weight > minAbsW && weight > medW * wMult) {
               isOutlier = true;
@@ -570,7 +675,7 @@
           if (item.isEffW) {
             sessWarmSets += 1;
             if (item.isHiddenW) sessHiddenWarmups += 1;
-          } else if ((reps || 0) > 0 && !isOutlier) {
+          } else if (!cls.isNonStrength && (reps || 0) > 0 && !isOutlier) {
             sessWorkSets += 1;
             workSets.push({ weight, reps, rpe });
           }
@@ -611,6 +716,8 @@
         }
         const stationStats = [];
         for (const rex of tplList) {
+          const tCls = classifyExercise(exMap.get(String(rex.exercise_id)) || {}, catMap);
+          if (tCls.isNonStrength) continue;
           const pSets = (tplSetsByRe.get(String(rex.id)) || []).filter((ts) => ts.type !== "warmup").length;
           if (pSets > 0) {
             pSum += pSets;
@@ -697,10 +804,11 @@
       addPreset("CORE_ROUTINES", "Stałe rutyny (≥3 sesje)", coreRoutines);
     }
 
-    // Index all exercises used anywhere in logs or templates so advice can suggest patient's own exercises
+    // Index all strength exercises used anywhere in logs or templates so advice can suggest patient's own exercises
     const knownExStats = new Map();
     for (const s of sessions) {
       for (const ex of s.exercises) {
+        if (ex.cls.isNonStrength) continue;
         if (!knownExStats.has(ex.eid)) {
           knownExStats.set(ex.eid, { eid: ex.eid, name: ex.name, cls: ex.cls, count: 0 });
         }
@@ -724,7 +832,7 @@
         const exObj = exMap.get(eid) || {};
         const ename = exLabel(exMap, eid);
         const cls = classifyExercise(exObj, catMap);
-        if (!knownExStats.has(eid)) {
+        if (!cls.isNonStrength && !knownExStats.has(eid)) {
           knownExStats.set(eid, { eid, name: ename, cls, count: 0.5 });
         }
         const rawTplSets = tplSetsByRe.get(String(rex.id)) || [];
@@ -763,7 +871,7 @@
           if (isWarm) {
             tplWarmSets += 1;
             estTotalSec += 60;
-          } else {
+          } else if (!cls.isNonStrength) {
             tplWorkSets += 1;
             workSets.push({ weight: w, reps: rMid, rpe });
             estTotalSec += 45 + exTimerSec;
@@ -1714,6 +1822,12 @@
       }
     }
 
+    const rawScopedSessions = scopedSessions;
+    const strengthScoped = isTemplateDryRun
+      ? rawScopedSessions
+      : rawScopedSessions.filter((s) => s.exercises.some((e) => !e.cls.isNonStrength && e.workSets.length > 0));
+    scopedSessions = strengthScoped.length ? strengthScoped : rawScopedSessions;
+
     const firstSec = scopedSessions.length ? scopedSessions[0].startSec : 0;
     const lastSec = scopedSessions.length ? scopedSessions[scopedSessions.length - 1].startSec : 0;
     const rawSpanDays = scopedSessions.length >= 2 && lastSec > firstSec ? (lastSec - firstSec) / 86400 : 0;
@@ -1888,7 +2002,7 @@
         }
 
         const wLen = ex.workSets.length;
-        if (!wLen) return;
+        if (!wLen || ex.cls.isNonStrength) return;
 
         exMetaById.set(ex.eid, { eid: ex.eid, name: ex.name, cls: ex.cls });
         const cat = catMap.get(ex.cls.categoryId) || catMap.values().next().value;
@@ -1935,9 +2049,9 @@
           hasLowerCompOrMajor += wLen;
         }
 
-        // Unilateral L/P double-logged candidate detection
+        // Unilateral L/P double-logged candidate detection (avoid Strive count_double_volume which marks 2-dumbbell weight multipliers)
         const notesJoined = ex.notes.join(" ");
-        if ((ex.cls.isUnilateral || ex.cls.countDoubleVolume || UNILATERAL_NOTE_RE.test(notesJoined)) && wLen >= 6 && wLen % 2 === 0) {
+        if ((ex.cls.isUnilateral || UNILATERAL_NOTE_RE.test(notesJoined)) && wLen >= 6 && wLen % 2 === 0) {
           unilateralDoubleCandidates += 1;
           unilateralCandidateNames.add(ex.name);
         }
@@ -2067,7 +2181,10 @@
             }
           }
           for (const ws of ex.workSets) {
-            volumeLoad += (ws.weight && ws.weight > 0 ? ws.weight : index.defaultBwKg) * ws.reps;
+            const loadKg = ex.cls.isBodyweightDom
+              ? effectiveBodyweightLoad(exObj, ws.weight, index.defaultBwKg)
+              : (ws.weight && ws.weight > 0 ? ws.weight : index.defaultBwKg);
+            volumeLoad += loadKg * ws.reps;
           }
         } else {
           for (const ws of ex.workSets) {
@@ -2265,12 +2382,14 @@
       const cls = classifyExercise(exObj, catMap);
       const totalSets = pts.reduce((acc, p) => acc + p.workingSets, 0);
 
-      // Normalize metric series when an exercise switches between unweighted BW and weighted (e.g. Pull Up -> Pull Up +5 kg)
+      // Normalize metric series when an exercise switches between unweighted BW and weighted (e.g. Pull Up -> Pull Up +5 kg or Pull Up 0 -> 77 kg BW)
       const hasAnyWeight = pts.some((p) => p.topWeight > 0);
       const hasAnyUnweighted = pts.some((p) => p.topWeight <= 0);
       const normalizedVal = (p) => {
         if (hasAnyWeight && hasAnyUnweighted) {
-          const effLoad = index.defaultBwKg + (p.topWeight > 0 ? p.topWeight : 0);
+          const effLoad = cls.isBodyweightDom
+            ? effectiveBodyweightLoad(exObj, p.topWeight, index.defaultBwKg)
+            : (index.defaultBwKg + (p.topWeight > 0 ? p.topWeight : 0));
           return calcE1rm(effLoad, p.topReps);
         }
         return p.metric;
@@ -2819,7 +2938,7 @@
       monthly,
       volume,
       exercises,
-      sessions: [...scopedSessions].reverse(),
+      sessions: [...rawScopedSessions].reverse(),
     };
   }
 
