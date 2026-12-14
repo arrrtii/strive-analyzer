@@ -186,7 +186,7 @@
       "suppresses_rules": [],
       "suppression_scope": "global",
       "physiology_basis": "Każde wyciskanie na klatkę piersiową dokłada 0.5 serii na przedni akton barku; dodanie wysokiego wolumenu OHP przeładowuje przedni bark przy zaniedbanym tylnym aktonie.",
-      "message_template": "Kumulacja obciążenia przedniego aktonu barków: {{front_delts_weekly_fractional}} serii frakc./tydz. (MRV = 16) i dysproporcja przód:tył = {{front_delt_to_rear_delt_ratio}}:1.",
+      "message_template": "Kumulacja obciążenia przedniego aktonu barków: {{front_delts_weekly_fractional}} serii frakc./tydz. (MRV = {{front_delts_mrv_sets}}) i dysproporcja przód:tył = {{front_delt_to_rear_delt_ratio}}:1.",
       "actionable_fix": "Usuń bezpośrednie wznosy przodem, ogranicz OHP do jednego dnia lub zamień część wyciskań skośnych na rozpiętki oraz dodaj pracę na tył barku."
     },
     {

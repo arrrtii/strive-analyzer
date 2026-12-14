@@ -84,6 +84,56 @@
     };
   }
 
+  function calibrateMusclesForFrequency(baseMuscles, effectiveDays) {
+    const days = Number(effectiveDays || 4);
+    let tier = "4D_PLUS";
+    let scaleLabel = "Progi 4–6-dniowe (≥3.5×/tydz.)";
+    if (days < 2.55) {
+      tier = "2D";
+      scaleLabel = "Progi 2-dniowe (≤2.5×/tydz.)";
+    } else if (days < 3.45) {
+      tier = "3D";
+      scaleLabel = "Progi 3-dniowe (2.6–3.4×/tydz.)";
+    }
+
+    const muscles = baseMuscles.map((m) => {
+      if (tier === "4D_PLUS") return { ...m };
+
+      if (tier === "2D") {
+        // 2x/wk FBW budget: realistic MEV (~3 sets x 2), sustainable whole-body MAV without >25-set marathons, MRV capped at ~2x session limit
+        const mv = m.mv_sets >= 5 ? 4 : m.mv_sets;
+        const mev = m.mev_sets >= 8 ? 6 : (m.mev_sets >= 6 ? 5 : (m.mev_sets >= 4 ? 3 : m.mev_sets));
+        const mavMin = m.mav_sets_min >= 14 ? 9 : (m.mav_sets_min >= 12 ? 8 : (m.mav_sets_min >= 10 ? 7 : (m.mav_sets_min >= 8 ? 6 : 4)));
+        const mavMax = Math.max(mavMin + 3, Math.round(m.mav_sets_max * 0.65));
+        const mrv = Math.min(m.mrv_sets, Math.max(mavMax + 2, (m.max_effective_sets_per_session || 8) * 2));
+        return {
+          ...m,
+          mv_sets: mv,
+          mev_sets: mev,
+          mav_sets_min: mavMin,
+          mav_sets_max: mavMax,
+          mrv_sets: mrv,
+        };
+      }
+
+      const mv = m.mv_sets >= 5 ? 5 : m.mv_sets;
+      const mev = Math.max(mv, Math.round(m.mev_sets * 0.85));
+      const mavMin = Math.max(mev + 2, Math.round(m.mav_sets_min * 0.82));
+      const mavMax = Math.max(mavMin + 4, Math.round(m.mav_sets_max * 0.82));
+      const mrv = Math.min(m.mrv_sets, Math.max(mavMax + 2, Math.round((m.max_effective_sets_per_session || 8) * 2.5)));
+      return {
+        ...m,
+        mv_sets: mv,
+        mev_sets: mev,
+        mav_sets_min: mavMin,
+        mav_sets_max: mavMax,
+        mrv_sets: mrv,
+      };
+    });
+
+    return { tier, scaleLabel, muscles };
+  }
+
   function toSec(ts) {
     if (ts === null || ts === undefined) return null;
     const n = Number(ts);
@@ -928,6 +978,10 @@
     if (tplFbwAB.length >= 2) templatePresets.push({ id: "TPL_FBW_AB", label: "FBW A + B (2×/tydz.)", ids: tplFbwAB.map((t) => t.id), defaultDays: 2 });
     const tplFbwRedu = poolTpls.filter((t) => /\bfbw\b|full\s*body/i.test(t.name) && /redu/i.test(t.name));
     if (tplFbwRedu.length >= 2) templatePresets.push({ id: "TPL_FBW_REDU", label: "FBW Redu (2×/tydz.)", ids: tplFbwRedu.map((t) => t.id), defaultDays: 2 });
+    const tplFbwAll = poolTpls.filter((t) => /\bfbw\b|full\s*body/i.test(t.name));
+    if (tplFbwAll.length > Math.max(tplFbwAB.length, tplFbwRedu.length) && tplFbwAB.length >= 2) {
+      templatePresets.push({ id: "TPL_FBW_ALL", label: "FBW + Redu (2×/tydz.)", ids: tplFbwAll.map((t) => t.id), defaultDays: 2 });
+    }
     const tplD13 = poolTpls.filter((t) => /^d[123]\b/i.test(t.name) && !/redu/i.test(t.name));
     if (tplD13.length >= 2) templatePresets.push({ id: "TPL_D1_D3", label: "D1 + D2 + D3 (3×/tydz.)", ids: tplD13.map((t) => t.id), defaultDays: 3 });
     const tplUL = poolTpls.filter((t) => /\b(upper|lower|góra|dół|gora|dol)\b/i.test(t.name) && !/\bfbw\b/i.test(t.name));
@@ -1321,6 +1375,7 @@
       missing_main_patterns_list: missingMainNames.join(", ") || "brak",
       missing_joint_health_list: missingJointNames.join(", ") || "brak",
       front_delts_weekly_fractional: roundTo(pmm.front_delts.weekly_sets_fractional, 1),
+      front_delts_mrv_sets: muscleMetaMap.get("front_delts") ? muscleMetaMap.get("front_delts").mrv_sets : 16,
       front_delt_to_rear_delt_ratio: roundTo(sm.front_delt_to_rear_delt_ratio, 2),
       erector_spinae_weekly_fractional: roundTo(pmm.erector_spinae.weekly_sets_fractional, 1),
       set_completion_pct: sm.set_completion_vs_template_ratio !== null ? Math.round(sm.set_completion_vs_template_ratio * 100) : "?",
@@ -1780,7 +1835,6 @@
   function analyzeScope(index, opts = {}) {
     const tax = getTaxonomy();
     const catMap = new Map(tax.categories.map((c) => [c.category_id, c]));
-    const muscleMetaMap = new Map(tax.muscles.map((m) => [m.muscle_id, m]));
 
     const isTemplateDryRun = opts.mode === "templates";
     let scopedSessions = [];
@@ -1840,6 +1894,11 @@
     }
     const avgGapDays = interGapsDays.length ? mean(interGapsDays) : 7.0;
     const effectiveWeeks = isTemplateDryRun && rotationSummary ? 4.0 : Math.max(1.0, (rawSpanDays + avgGapDays) / 7.0);
+    const freqPerWeek = isTemplateDryRun && rotationSummary
+      ? rotationSummary.daysPerWeek
+      : (roundTo(scopedSessions.length / effectiveWeeks, 2) || 0);
+    const volCal = calibrateMusclesForFrequency(tax.muscles, freqPerWeek);
+    const muscleMetaMap = new Map(volCal.muscles.map((m) => [m.muscle_id, m]));
     const refNowSec = isTemplateDryRun ? (lastSec || 0) : (index.latestGlobalTs || lastSec || 0);
     const daysSinceLastSession = lastSec && refNowSec >= lastSec ? (refNowSec - lastSec) / 86400 : 0;
 
@@ -1865,7 +1924,7 @@
 
     // Initialize 15 muscle accumulators + 10 movement pattern accumulators
     const muscleAcc = new Map();
-    for (const mSpec of tax.muscles) {
+    for (const mSpec of volCal.muscles) {
       muscleAcc.set(mSpec.muscle_id, {
         spec: mSpec,
         directSets: 0,
@@ -2564,7 +2623,7 @@
       const mSpec = acc.spec;
       const wDir = roundTo(acc.directSets / effectiveWeeks, 2);
       const wSyn = roundTo(acc.synergistSets / effectiveWeeks, 2);
-      const wFrac = roundTo(wDir + wSyn, 2);
+      const wFrac = roundTo(wDir + wSyn, 1);
       const dFreq = roundTo(acc.directDates.size / effectiveWeeks, 2);
       const fFreq = roundTo(acc.fracDates.size / effectiveWeeks, 2);
       if (acc.fracDates.size > 0) {
@@ -2646,6 +2705,7 @@
     }
 
     // Build 10-pattern audit table
+    const mandatoryMinOpt = volCal.tier === "2D" ? 2.5 : (volCal.tier === "3D" ? 3.5 : 4);
     const patternAudit = tax.patterns.map((pSpec) => {
       const pa = patternAcc.get(pSpec.pattern_id);
       const total = pa ? pa.sets : 0;
@@ -2654,7 +2714,7 @@
       let zone = "Brak";
       if (total > 0) {
         if (pSpec.tier === "mandatory_primary") {
-          zone = perWeek < 4 ? "Niska" : perWeek <= 18 ? "Optymalna" : "Wysoka";
+          zone = perWeek < mandatoryMinOpt ? "Niska" : perWeek <= 18 ? "Optymalna" : "Wysoka";
         } else if (pSpec.tier === "auxiliary_hypertrophy") {
           zone = perWeek < 2 ? "Niska" : perWeek <= 18 ? "Optymalna" : "Wysoka";
         } else {
@@ -2698,7 +2758,6 @@
     const lowRepeatCount = exercises.filter((e) => e.sessionsCount <= 2).length;
     const repeatabilityIndex = distinctExCount > 0 ? roundTo(1.0 - lowRepeatCount / distinctExCount, 2) : 1.0;
 
-    const freqPerWeek = roundTo(scopedSessions.length / effectiveWeeks, 2) || 0;
     const ppRatio = pullSets > 0 ? roundTo(pushSets / pullSets, 2) : (pushSets > 0 ? 9.9 : 1.0);
     const compPpRatio = compPullSets > 0 ? roundTo(compPushSets / compPullSets, 2) : (compPushSets > 0 ? 9.9 : 1.0);
     const qhRatio = perMuscleMetrics.hamstrings.weekly_sets_fractional > 0
@@ -2775,7 +2834,7 @@
     };
 
     const muscleGroupsConfigMap = {};
-    for (const mSpec of tax.muscles) muscleGroupsConfigMap[mSpec.muscle_id] = mSpec;
+    for (const mSpec of volCal.muscles) muscleGroupsConfigMap[mSpec.muscle_id] = mSpec;
 
     const evalCtx = {
       scope_metrics: scopeMetrics,
@@ -2908,6 +2967,8 @@
       tooShortPeriod,
       isTemplateDryRun,
       rotationSummary,
+      volumeScaleTier: volCal.tier,
+      volumeScaleLabel: volCal.scaleLabel,
       engineReady,
     };
 

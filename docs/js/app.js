@@ -431,7 +431,13 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
           const checked = Array.from($("tplDrawer").querySelectorAll("input:checked")).map((i) => i.dataset.tid);
           state.activeTplPresetId = "CUSTOM";
           state.selectedTemplateIds = new Set(checked);
-          if (checked.length >= 2 && checked.length <= 6) {
+          const tplById = new Map((state.index.templateRoutines || []).map((t) => [t.id, t]));
+          const checkedTpls = checked.map((id) => tplById.get(id)).filter(Boolean);
+          const nonReduCount = checkedTpls.filter((t) => !/redu|deload|light/i.test(t.name)).length;
+          const allFbw = checkedTpls.length >= 2 && checkedTpls.every((t) => /\bfbw\b|full\s*body/i.test(t.name));
+          if (allFbw && nonReduCount >= 2 && nonReduCount < checkedTpls.length) {
+            state.tplDaysPerWeek = Math.min(3, nonReduCount);
+          } else if (checked.length >= 2 && checked.length <= 6) {
             state.tplDaysPerWeek = checked.length;
           }
           renderFilterBar();
@@ -861,10 +867,11 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
     if (volSubEl) {
       const hm = state.scoped.engineMetrics && state.scoped.engineMetrics.hygiene_and_intensity_metrics;
       const hiddenW = hm ? hm.suspect_hidden_warmup_sets_count : 0;
+      const scaleTxt = m.volumeScaleLabel ? ` · ${m.volumeScaleLabel}` : "";
       if (m.isTemplateDryRun && m.rotationSummary) {
-        volSubEl.textContent = `Symulacja dla ${m.rotationSummary.daysPerWeek}×/tydz. bez przerw · Kreska = MEV · Zielone = MAV · Koniec = MRV`;
+        volSubEl.textContent = `Symulacja ${m.rotationSummary.daysPerWeek}×/tydz.${scaleTxt} · Kreska = MEV · Zielone = MAV`;
       } else {
-        volSubEl.textContent = `Realne ${fmtNum(m.freqPerWeek)}×/tydz. (${m.sessionCount} sesji ÷ ${fmtNum(m.spanWeeks)} tyg.${hiddenW ? ` · -${hiddenW} ukrytych rozgrz.` : ""}) · Kreska = MEV · Zielone = MAV`;
+        volSubEl.textContent = `Realne ${fmtNum(m.freqPerWeek)}×/tydz. (${m.sessionCount} sesji ÷ ${fmtNum(m.spanWeeks)} tyg.${hiddenW ? ` · -${hiddenW} ukrytych rozgrz.` : ""})${scaleTxt} · Kreska = MEV · Zielone = MAV`;
       }
     }
 
