@@ -120,16 +120,39 @@
     };
   }
 
+  function isSqliteHeader(bytes) {
+    if (!bytes || bytes.length < 15) return false;
+    const magic = "SQLite format 3";
+    for (let i = 0; i < magic.length; i++) {
+      if (bytes[i] !== magic.charCodeAt(i)) return false;
+    }
+    return true;
+  }
+
   async function parseFile(file) {
     const name = file.name || "backup";
-    if (name.toLowerCase().endsWith(".json")) {
-      const text = await file.text();
-      const raw = JSON.parse(text);
+    const buf = await file.arrayBuffer();
+    const bytes = new Uint8Array(buf);
+
+    if (isSqliteHeader(bytes)) {
+      const raw = await parseSqliteBuffer(buf);
+      if (!raw || (!raw.routine_logs && !raw.routines && !raw.exercises)) {
+        throw new Error("Ten plik SQLite nie wygląda na bazę ze Strive.");
+      }
       return { name, data: compactStriveData(raw) };
     }
-    const buf = await file.arrayBuffer();
-    const raw = await parseSqliteBuffer(buf);
-    return { name, data: compactStriveData(raw) };
+
+    const headText = new TextDecoder("utf-8", { fatal: false }).decode(bytes.subarray(0, 64)).trimStart();
+    if (name.toLowerCase().endsWith(".json") || headText.startsWith("{")) {
+      const text = new TextDecoder("utf-8").decode(bytes);
+      const raw = JSON.parse(text);
+      if (!raw || (!raw.routine_logs && !raw.routines && !raw.exercises)) {
+        throw new Error("Ten plik JSON nie zawiera tabel Strive.");
+      }
+      return { name, data: compactStriveData(raw) };
+    }
+
+    throw new Error("Nieprawidłowy plik. Wybierz backup Strive (.db lub .json).");
   }
 
   global.StriveParser = {
