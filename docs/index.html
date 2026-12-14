@@ -70,28 +70,22 @@
     </nav>
   </header>
 
-  <!-- GLOBAL ROUTINE & DATE FILTER BAR -->
+  <!-- GLOBAL ROUTINE & DATE FILTER BAR (always visible when dataset loaded on overview/exercises/sessions) -->
   <section id="filterBar" class="filter-bar hidden" aria-label="Zakres i filtry analizy">
     <div class="filter-bar-inner">
-      <div class="filter-mobile-bar">
-        <span id="mobileFilterSummary" class="filter-mobile-summary">Przebyte treningi</span>
-        <button id="toggleMobileFiltersBtn" type="button" class="btn btn-drawer btn-sm" aria-expanded="false">Filtry ▾</button>
-      </div>
-
-      <div id="filterDetailsWrap" class="filter-details-wrap mobile-collapsed">
-        <div class="mode-switch-row">
+      <div class="mode-switch-row">
         <div class="mode-switch-wrap">
-          <span class="filter-group-label">Tryb analizy</span>
+          <span class="filter-group-label desktop-only-label">Tryb analizy</span>
           <div class="mode-tabs" id="scopeModeTabs" role="tablist" aria-label="Tryb źródła analizy">
             <button type="button" class="mode-tab active" data-mode="logs" role="tab" aria-selected="true" title="Analizuj wykonane treningi zapisane w historii">
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
               <span class="mode-tab-text">
                 <span class="mode-tab-main">Przebyte treningi</span>
                 <span class="mode-tab-sub">Z logów</span>
               </span>
             </button>
             <button type="button" class="mode-tab" data-mode="templates" role="tab" aria-selected="false" title="Sprawdź architekturę zapisanych szablonów (routines) zanim zaczniesz nimi trenować">
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
               <span class="mode-tab-text">
                 <span class="mode-tab-main">Szablony planów</span>
                 <span class="mode-tab-sub">Na sucho</span>
@@ -116,13 +110,16 @@
               <button type="button" class="chip-mini" data-days="56">8 tyg.</button>
               <button type="button" class="chip-mini" data-days="84">12 tyg.</button>
             </div>
-            <div class="date-range-pair">
+            <div id="manualDatePair" class="date-range-pair mobile-dates-hidden">
               <input id="dateFromInput" type="date" class="input-date" title="Data początkowa" aria-label="Od daty" />
               <span class="muted">—</span>
               <input id="dateToInput" type="date" class="input-date" title="Data końcowa" aria-label="Do daty" />
             </div>
           </div>
-          <button id="toggleRoutinesDrawer" type="button" class="btn btn-drawer" aria-expanded="false">Wybierz rutyny ▾</button>
+          <div class="filter-drawer-btns">
+            <button id="toggleManualDatesBtn" type="button" class="btn btn-drawer mobile-only-drawer-btn" aria-expanded="false">Daty ▾</button>
+            <button id="toggleRoutinesDrawer" type="button" class="btn btn-drawer" aria-expanded="false">Rutyny ▾</button>
+          </div>
         </div>
         <div id="routinesDrawer" class="routines-drawer hidden"></div>
       </div>
@@ -134,7 +131,7 @@
         </div>
         <div class="filter-meta-row">
           <div class="filter-date-inputs">
-            <span class="filter-group-label">Dni / tydz.</span>
+            <span class="filter-group-label">Dni</span>
             <div class="date-quick-pills" id="tplDaysPills">
               <button type="button" class="chip-mini" data-tdays="2">2×</button>
               <button type="button" class="chip-mini" data-tdays="3">3×</button>
@@ -144,20 +141,19 @@
             </div>
             <label class="r-check r-check-inline">
               <input id="showDeletedTemplatesChk" type="checkbox" />
-              <span>Zarchiwizowane</span>
+              <span>Arch.</span>
             </label>
           </div>
-          <button id="toggleTplDrawer" type="button" class="btn btn-drawer" aria-expanded="false">Wybierz szablony ▾</button>
+          <button id="toggleTplDrawer" type="button" class="btn btn-drawer" aria-expanded="false">Szablony ▾</button>
         </div>
         <div id="tplRotationInfo" class="rotation-info-bar"></div>
         <div id="tplDrawer" class="routines-drawer hidden"></div>
-      </div>
       </div>
     </div>
   </section>
 
   <!-- MAIN CONTENT -->
-  <main class="main-wrap">
+  <main id="mainContent" class="main-wrap">
     <div id="alertBanner" class="banner hidden"></div>
 
     <!-- EMPTY WELCOME STATE -->
@@ -212,7 +208,7 @@
             <div class="panel-head">
               <div>
                 <h2>Objętość na partie (/tydz.)</h2>
-                <p class="muted">Kreska = MEV · Zielone tło = MAV · Koniec = MRV</p>
+                <p id="volumeSubNote" class="muted">Kreska = MEV · Zielone tło = MAV · Koniec = MRV</p>
               </div>
             </div>
             <div id="volumeWrap"></div>
@@ -254,6 +250,13 @@
 
     <!-- TAB: EXERCISES -->
     <section id="tab-exercises" class="tab-view hidden">
+      <div class="tab-scope-strip">
+        <div class="tab-scope-left">
+          <strong class="tab-scope-title">Ćwiczenia i progres</strong>
+          <span class="tab-scope-meta js-scope-summary-short"></span>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm js-scroll-filters-btn">Filtry ↑</button>
+      </div>
       <div class="toolbar panel">
         <input id="exSearch" class="input" type="search" placeholder="Szukaj ćwiczenia (np. Incline, Pull up, RDL)..." />
         <div class="toolbar-row">
@@ -330,6 +333,13 @@
 
     <!-- TAB: SESSIONS -->
     <section id="tab-sessions" class="tab-view hidden">
+      <div class="tab-scope-strip">
+        <div class="tab-scope-left">
+          <strong class="tab-scope-title">Dziennik sesji</strong>
+          <span class="tab-scope-meta js-scope-summary-short"></span>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm js-scroll-filters-btn">Filtry ↑</button>
+      </div>
       <div class="toolbar panel">
         <input id="sessSearch" class="input" type="search" placeholder="Szukaj sesji, ćwiczenia lub notatki..." />
         <span id="sessCountPill" class="pill-neutral">0 sesji</span>

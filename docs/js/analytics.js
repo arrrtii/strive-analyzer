@@ -53,6 +53,7 @@
     { category_id: "calves_isolation", primary_pattern_id: "joint_health_isolation", auxiliary_pattern_ids: [], is_compound: false, push_pull_direction: "neutral", direct_muscles_1_0: ["calves"], synergist_muscles_0_5: [], axial_fatigue_1_to_5: 1, sfr_1_to_5: 5, resistance_profile_family: "ankle_plantarflexion" },
     { category_id: "core_anti_rotation", primary_pattern_id: "core_anti_rotation", auxiliary_pattern_ids: [], is_compound: false, push_pull_direction: "neutral", direct_muscles_1_0: ["abs_core"], synergist_muscles_0_5: [], axial_fatigue_1_to_5: 1, sfr_1_to_5: 5, resistance_profile_family: "trunk_stability" },
     { category_id: "traps_forearm_isolation", primary_pattern_id: "hypertrophy_isolation", auxiliary_pattern_ids: [], is_compound: false, push_pull_direction: "pull", direct_muscles_1_0: ["traps_upper"], synergist_muscles_0_5: ["forearms"], axial_fatigue_1_to_5: 1, sfr_1_to_5: 5, resistance_profile_family: "scapular_elevation" },
+    { category_id: "glute_leg_accessory_isolation", primary_pattern_id: "hypertrophy_isolation", auxiliary_pattern_ids: [], is_compound: false, push_pull_direction: "neutral", direct_muscles_1_0: ["glutes"], synergist_muscles_0_5: [], axial_fatigue_1_to_5: 1, sfr_1_to_5: 5, resistance_profile_family: "hip_accessory_iso" },
   ];
 
   const UNILATERAL_NAME_RE = /\b(single|one arm|one leg|jednorącz|jednonóż|bulgarian|bułgar|lunge|wykrok|step up|pallof|alternate|naprzem)\b/i;
@@ -174,16 +175,57 @@
   }
 
   function resolveCategoryId(exObj, name, bpTokens, pat, isUnilateral) {
-    if (bpTokens.some((b) => ["abs", "core", "obliques"].includes(b)) || /(crunch|leg raise|allah|brzuch|plank|ab wheel|pallof|woodchop|russian twist)/i.test(name)) {
+    if (bpTokens.some((b) => ["abs", "core", "obliques"].includes(b)) || /(crunch|leg raise|allah|modlitw|brzuch|brzuszk|plank|deska|ab wheel|pallof|woodchop|russian twist|spięcia brzucha|scyzoryk|hollow|hanging knee)/i.test(name)) {
       return { categoryId: "core_anti_rotation", profileSubtype: "trunk_stability" };
     }
-    if (bpTokens.includes("calves") || /(calf|łydk|wspięcia na palce)/i.test(name)) {
+    if (bpTokens.includes("calves") || /(calf|łydk|wspięc.*palc|donkey calf|soleus)/i.test(name)) {
       return { categoryId: "calves_isolation", profileSubtype: "ankle_plantarflexion" };
     }
-    if ((bpTokens.includes("chest") || pat === "horizontalPush") && /(fly|rozpi|pec deck|crossover|butterfly)/i.test(name)) {
+    // Lower-body isolations and machines before general pressing (prevents "wyciskanie na suwnicy" hitting chest)
+    if (/(leg extension|prostowanie nóg|prostowanie podudzi)/i.test(name)) {
+      return { categoryId: "quad_isolation", profileSubtype: "knee_extension_iso" };
+    }
+    if (/(leg curl|hamstring\s*curl|uginanie\s*nóg|uginanie\s*podudzi|nordic|dwugłow)/i.test(name) || (bpTokens.includes("hamstrings") && /(curl|uginan)/i.test(name))) {
+      return { categoryId: "hamstring_isolation", profileSubtype: "knee_flexion_iso" };
+    }
+    if (/(hip\s*adduct|hip\s*abduct|adduction|abduction|przywodz|odwodz|glute kickback|kickback.*pośl)/i.test(name)) {
+      return { categoryId: "glute_leg_accessory_isolation", profileSubtype: /(abduct|odwodz)/i.test(name) ? "hip_abduction" : "hip_adduction_or_kickback" };
+    }
+    if (bpTokens.includes("quads") || pat === "squat" || pat === "lungeSingleLeg" || /(squat|przysiad|leg press|suwnic|wypychanie.*nóg|wycisk.*nóg|wycisk.*suwn|lunge|wykrok|hack squat|pendulum|split squat|bułgar|v-squat|sissy)/i.test(name)) {
+      if (pat === "lungeSingleLeg" || isUnilateral) {
+        return { categoryId: "knee_dominant_unilateral", profileSubtype: "single_leg_squat" };
+      }
+      if (/(hack squat|pendulum|leg press|suwnic|smith|belt squat|goblet|sissy|v-squat|wypychanie)/i.test(name)) {
+        return { categoryId: "knee_dominant_supported", profileSubtype: /(press|suwnic|wypychan)/i.test(name) ? "leg_press" : "hack_squat" };
+      }
+      return { categoryId: "knee_dominant_axial", profileSubtype: /(front squat|przedni)/i.test(name) ? "squat_front" : "squat_back" };
+    }
+    if (/(hip thrust|glute bridge|mostek.*biodr|back extension|wyprosty tułowia|hyperextension|ławka rzymska|45.?deg|reverse hyper)/i.test(name) || (bpTokens.includes("glutes") && !bpTokens.includes("hamstrings") && pat !== "hinge")) {
+      return { categoryId: "glute_dominant_hip_extension", profileSubtype: "hip_extension_supported" };
+    }
+    if (bpTokens.includes("hamstrings") || pat === "hinge" || /(deadlift|romanian|rdl|martwy|rumuńsk|good morning|dzień dobry|stiff leg|sldl|pull.?through)/i.test(name)) {
+      return { categoryId: "hip_hinge_axial", profileSubtype: /(romanian|rdl|rumuńsk|stiff)/i.test(name) ? "hinge_rdl" : "hinge_deadlift" };
+    }
+    if (bpTokens.includes("lowerback")) {
+      return { categoryId: "glute_dominant_hip_extension", profileSubtype: "hip_extension_supported" };
+    }
+    // Triceps / biceps / traps before chest/shoulder pressing ("wyciskanie francuskie" has "wycisk")
+    if (bpTokens.includes("triceps") || /(tricep|pushdown|francusk|skullcrusher|prostowan.*ram|prostowan.*wyciąg|lin.*tricep|kickback.*tricep)/i.test(name)) {
+      return { categoryId: "triceps_isolation", profileSubtype: "elbow_extension" };
+    }
+    if (bpTokens.includes("biceps") || /(curl|uginan.*ram|modlitewnik|młotk|hammer|preacher|bayesian|spider)/i.test(name)) {
+      return { categoryId: "biceps_isolation", profileSubtype: "elbow_flexion" };
+    }
+    if (bpTokens.includes("traps") || bpTokens.includes("forearms") || /(shrug|szrugs|kaptur|farmer|wrist curl|nadgarst|przedram)/i.test(name)) {
+      return { categoryId: "traps_forearm_isolation", profileSubtype: "scapular_elevation" };
+    }
+    if ((bpTokens.includes("chest") || pat === "horizontalPush") && /(fly|rozpi|pec deck|crossover|butterfly|krzyżowan.*lin)/i.test(name)) {
       return { categoryId: "chest_isolation_fly", profileSubtype: "chest_fly" };
     }
-    if (bpTokens.includes("chest") || (pat === "horizontalPush" && !bpTokens.includes("frontdelts")) || /(bench press|chest press|dip|wycisk.*ławk|wycisk.*klat|push up|pompki)/i.test(name)) {
+    if ((bpTokens.includes("frontdelts") || pat === "verticalPush" || /(overhead press|ohp|military|żołniers|shoulder press|wycisk.*nad głow|wycisk.*bark|arnold press|pike push|landmine press)/i.test(name)) && !/(lateral raise|front raise|rear delt|face pull|wznos)/i.test(name)) {
+      return { categoryId: "vertical_press_compound", profileSubtype: "vertical_press" };
+    }
+    if (bpTokens.includes("chest") || (pat === "horizontalPush" && !bpTokens.includes("frontdelts")) || /(bench press|chest press|dip|poręcz|wycisk.*ławk|wycisk.*klat|wycisk.*sztang.*leż|wycisk.*hantl.*leż|wycisk.*skos|push up|pompki)/i.test(name)) {
       const profileSubtype = /(incline|skos dodatni|skośn)/i.test(name)
         ? "horizontal_press_incline"
         : /(decline|dip|poręcz)/i.test(name)
@@ -191,20 +233,17 @@
           : "horizontal_press_flat";
       return { categoryId: "horizontal_press_compound", profileSubtype };
     }
-    if ((bpTokens.includes("frontdelts") || pat === "verticalPush" || /(overhead press|ohp|military|shoulder press|wycisk.*nad głow|arnold press|pike push)/i.test(name)) && !/(lateral raise|front raise|rear delt|face pull)/i.test(name)) {
-      return { categoryId: "vertical_press_compound", profileSubtype: "vertical_press" };
-    }
-    if (bpTokens.includes("sidedelts") || /(lateral raise|wznosy bokiem|upright row)/i.test(name)) {
+    if (bpTokens.includes("sidedelts") || /(lateral raise|wznosy bokiem|wznos.*bok|upright row|podciąganie sztangi wzdłuż)/i.test(name)) {
       return { categoryId: "side_delt_isolation", profileSubtype: "side_delt_abduction" };
     }
-    if (bpTokens.includes("reardelts") || /(rear delt|face pull|reverse fly|reverse pec|odwrotne rozpi|tył bark|rotator|external rotation)/i.test(name)) {
+    if (bpTokens.includes("reardelts") || /(rear delt|face pull|facepull|reverse fly|reverse pec|odwrotne rozpi|tył bark|rotator|external rotation|cuban)/i.test(name)) {
       return { categoryId: "rear_delt_rotator_isolation", profileSubtype: "rear_delt_external_rotation" };
     }
-    if (pat === "verticalPull" || /(pull up|chin up|pulldown|podciągan|ściąganie\s*(drążk|wyciągu górn|z góry|pionow))/i.test(name)) {
-      return { categoryId: "vertical_pull_compound", profileSubtype: "vertical_pull" };
+    if (pat === "verticalPull" || /(pull up|chin up|pulldown|podciągan|ściąganie\s*(drążk|wyciągu górn|z góry|pionow)|pullover|narciarz)/i.test(name)) {
+      return { categoryId: "vertical_pull_compound", profileSubtype: /(pullover|narciarz)/i.test(name) ? "vertical_pull_straight_arm" : "vertical_pull" };
     }
     if (pat === "horizontalPull" || /(row|wiosł|inverted row)/i.test(name) || (bpTokens.includes("lats") && pat !== "verticalPull") || (bpTokens.includes("upperback") && !/(shrug|face pull|rear delt)/i.test(name))) {
-      if (/(chest supported|podparciem|cable|wyciąg|seated|maszyn|machine|one arm|single arm|jednorącz|meadows|inverted)/i.test(name)) {
+      if (/(chest supported|podparciem|cable|wyciąg|seated|maszyn|machine|one arm|single arm|jednorącz|meadows|inverted|seal row)/i.test(name)) {
         return { categoryId: "horizontal_row_supported", profileSubtype: "horizontal_pull_supported" };
       }
       if (/(bent over|pendlay|barbell|sztang|t-bar|t bar|yates)/i.test(name)) {
@@ -212,56 +251,24 @@
       }
       return { categoryId: "horizontal_row_supported", profileSubtype: "horizontal_pull_supported" };
     }
-    if (bpTokens.includes("quads") || pat === "squat" || pat === "lungeSingleLeg" || /(squat|przysiad|leg press|suwnica|leg extension|prostowanie nóg|lunge|wykrok|hack squat|pendulum|split squat|bułgar)/i.test(name)) {
-      if (/(leg extension|prostowanie nóg)/i.test(name)) {
-        return { categoryId: "quad_isolation", profileSubtype: "knee_extension_iso" };
-      }
-      if (pat === "lungeSingleLeg" || isUnilateral) {
-        return { categoryId: "knee_dominant_unilateral", profileSubtype: "single_leg_squat" };
-      }
-      if (/(hack squat|pendulum|leg press|suwnica|smith|belt squat|goblet|sissy)/i.test(name)) {
-        return { categoryId: "knee_dominant_supported", profileSubtype: name.includes("press") ? "leg_press" : "hack_squat" };
-      }
-      return { categoryId: "knee_dominant_axial", profileSubtype: /(front squat)/i.test(name) ? "squat_front" : "squat_back" };
-    }
-    if (/(leg curl|hamstring\s*curl|uginanie\s*nóg|nordic)/i.test(name) || (bpTokens.includes("hamstrings") && /(curl|uginan)/i.test(name))) {
-      return { categoryId: "hamstring_isolation", profileSubtype: "knee_flexion_iso" };
-    }
-    if (/(hip thrust|glute bridge|kickback|glute drive|abduct|adduct|back extension|wyprosty tułowia|hyperextension|45.?deg)/i.test(name) || (bpTokens.includes("glutes") && !bpTokens.includes("hamstrings") && pat !== "hinge")) {
-      return { categoryId: "glute_dominant_hip_extension", profileSubtype: "hip_extension_supported" };
-    }
-    if (bpTokens.includes("hamstrings") || pat === "hinge" || /(deadlift|romanian|rdl|martwy|good morning|stiff leg|sldl)/i.test(name)) {
-      return { categoryId: "hip_hinge_axial", profileSubtype: /(romanian|rdl|stiff)/i.test(name) ? "hinge_rdl" : "hinge_deadlift" };
-    }
-    if (bpTokens.includes("lowerback")) {
-      return { categoryId: "glute_dominant_hip_extension", profileSubtype: "hip_extension_supported" };
-    }
-    if (bpTokens.includes("traps") || bpTokens.includes("forearms") || /(shrug|kaptur|farmer|wrist curl|nadgarst)/i.test(name)) {
-      return { categoryId: "traps_forearm_isolation", profileSubtype: "scapular_elevation" };
-    }
-    if (bpTokens.includes("biceps") || /(curl|uginan.*ram|modlitewnik|młotk|hammer|preacher)/i.test(name)) {
-      return { categoryId: "biceps_isolation", profileSubtype: "elbow_flexion" };
-    }
-    if (bpTokens.includes("triceps") || /(tricep|pushdown|francusk|skullcrusher|prostowan.*ram|kickback.*tricep)/i.test(name)) {
-      return { categoryId: "triceps_isolation", profileSubtype: "elbow_extension" };
-    }
     if (bpTokens.includes("frontdelts") || bpTokens.includes("shoulders")) {
       return /(front raise|wznosy przodem)/i.test(name)
         ? { categoryId: "vertical_press_compound", profileSubtype: "vertical_press" }
         : { categoryId: "side_delt_isolation", profileSubtype: "side_delt_abduction" };
     }
-    return { categoryId: "core_anti_rotation", profileSubtype: "other" };
+    return { categoryId: "core_anti_rotation", profileSubtype: "other", isUnclassifiedFallback: true };
   }
 
   function classifyExercise(exObj, catMap) {
     const name = `${exObj.name_en || ""} ${exObj.name_pl || ""}`.toLowerCase();
-    const bpRaw = (exObj.body_parts || "").toLowerCase();
+    const bpRaw = (exObj.body_parts || exObj.secondary_body_parts || "").toLowerCase();
     const bpTokens = bpRaw.split(",").map((t) => t.trim()).filter(Boolean);
     const pat = (exObj.movement_pattern || "").trim();
 
     const isUnilateral = Boolean(pat === "lungeSingleLeg" || UNILATERAL_NAME_RE.test(name));
     const countDoubleVolume = Boolean(Number(exObj.count_double_volume || 0) === 1);
-    const { categoryId, profileSubtype } = resolveCategoryId(exObj, name, bpTokens, pat, isUnilateral);
+    const resolved = resolveCategoryId(exObj, name, bpTokens, pat, isUnilateral);
+    const { categoryId, profileSubtype, isUnclassifiedFallback } = resolved;
     const cat = catMap.get(categoryId) || catMap.values().next().value;
 
     const isBodyweightDom = Boolean(
@@ -301,6 +308,7 @@
       pushOrPull: cat.push_pull_direction === "neutral" ? null : cat.push_pull_direction,
       region,
       resistanceProfile: profileSubtype,
+      isUnclassifiedFallback: Boolean(isUnclassifiedFallback),
       buckets: directMuscles,
     };
   }
@@ -630,17 +638,53 @@
 
     const allNames = routineList.map((r) => r.name);
     const presets = [{ id: "ALL", label: "Wszystko", names: null }];
+    const presetSigSet = new Set(["*ALL*"]);
+    const addPreset = (id, label, names) => {
+      if (!names || !names.length) return;
+      const sig = [...names].sort().join("||");
+      if (presetSigSet.has(sig) || names.length === allNames.length) return;
+      presetSigSet.add(sig);
+      presets.push({ id, label, names });
+    };
 
     const fbwExactAB = allNames.filter((n) => /^fbw\s*[ab]$/i.test(n.trim()));
-    if (fbwExactAB.length >= 2) presets.push({ id: "FBW_AB", label: "FBW A + B", names: fbwExactAB });
-    const fbwAll = allNames.filter((n) => /\bfbw\b/i.test(n));
-    if (fbwAll.length >= 1) presets.push({ id: "FBW_ALL", label: "Wszystkie FBW (z Redu)", names: fbwAll });
-    const fbwRedu = allNames.filter((n) => /\bfbw\b/i.test(n) && /redu/i.test(n));
-    if (fbwRedu.length >= 1) presets.push({ id: "FBW_REDU", label: "FBW (Redu)", names: fbwRedu });
+    if (fbwExactAB.length >= 2) addPreset("FBW_AB", "FBW A + B", fbwExactAB);
+    const fbwAll = allNames.filter((n) => /\bfbw\b|full\s*body/i.test(n));
+    if (fbwAll.length >= 1) addPreset("FBW_ALL", fbwAll.length > fbwExactAB.length ? "Wszystkie FBW (z Redu)" : "FBW", fbwAll);
+    const fbwRedu = allNames.filter((n) => /\bfbw\b|full\s*body/i.test(n) && /redu/i.test(n));
+    if (fbwRedu.length >= 1) addPreset("FBW_REDU", "FBW (Redu)", fbwRedu);
     const dSplit = allNames.filter((n) => /^d[123]\b/i.test(n.trim()));
-    if (dSplit.length >= 1) presets.push({ id: "D1_D3", label: "D1–D3", names: dSplit });
-    const ppl = allNames.filter((n) => /(push|pull|legs|tułów)/i.test(n) && !/^d[123]\b/i.test(n.trim()) && !/\bfbw\b/i.test(n));
-    if (ppl.length >= 1) presets.push({ id: "PPL", label: "Push / Pull / Legs", names: ppl });
+    if (dSplit.length >= 1) addPreset("D1_D3", "D1–D3", dSplit);
+    const ulSplit = allNames.filter((n) => /\b(upper|lower|góra|dół|gora|dol)\b/i.test(n) && !/\bfbw\b/i.test(n));
+    if (ulSplit.length >= 2) addPreset("UPPER_LOWER", "Upper / Lower", ulSplit);
+    const ppl = allNames.filter((n) => /(push|pull|legs|tułów|tulow)/i.test(n) && !/^d[123]\b/i.test(n.trim()) && !/\bfbw\b/i.test(n));
+    if (ppl.length >= 1) addPreset("PPL", ppl.some((n) => /leg/i.test(n)) ? "Push / Pull / Legs" : "Push / Pull", ppl);
+    const broSplit = allNames.filter((n) => /\b(klatka|chest|plecy|back|nogi|legs|barki|shoulders|ramiona|arms|biceps|triceps)\b/i.test(n) && !/\bfbw\b|push|pull|upper|lower/i.test(n));
+    if (broSplit.length >= 3) addPreset("PARTIE", "Wg partii (Split)", broSplit);
+
+    // Generic recent active routines preset (last 60 days from latest session) for any arbitrary DB
+    if (latestGlobalTs > 0) {
+      const recentCutoff = latestGlobalTs - 60 * 86400;
+      const recentRoutines = routineList.filter((r) => r.lastSec >= recentCutoff).map((r) => r.name);
+      if (recentRoutines.length >= 1 && recentRoutines.length < allNames.length) {
+        addPreset("RECENT_ACTIVE", "Aktualne rutyny (60 dni)", recentRoutines);
+      }
+    }
+    const coreRoutines = routineList.filter((r) => r.sessions >= 3).map((r) => r.name);
+    if (coreRoutines.length >= 1 && coreRoutines.length < allNames.length) {
+      addPreset("CORE_ROUTINES", "Stałe rutyny (≥3 sesje)", coreRoutines);
+    }
+
+    // Index all exercises used anywhere in logs or templates so advice can suggest patient's own exercises
+    const knownExStats = new Map();
+    for (const s of sessions) {
+      for (const ex of s.exercises) {
+        if (!knownExStats.has(ex.eid)) {
+          knownExStats.set(ex.eid, { eid: ex.eid, name: ex.name, cls: ex.cls, count: 0 });
+        }
+        knownExStats.get(ex.eid).count += 1;
+      }
+    }
 
     // Build audit-ready routine templates (from Strive `routines` + `routine_exercises` + `routine_exercise_sets`)
     const templateRoutines = [];
@@ -658,6 +702,9 @@
         const exObj = exMap.get(eid) || {};
         const ename = exLabel(exMap, eid);
         const cls = classifyExercise(exObj, catMap);
+        if (!knownExStats.has(eid)) {
+          knownExStats.set(eid, { eid, name: ename, cls, count: 0.5 });
+        }
         const rawTplSets = tplSetsByRe.get(String(rex.id)) || [];
 
         const timerObj = timerByOwner.get(eid);
@@ -749,18 +796,24 @@
     const templatePresets = [];
     const tplFbwAB = poolTpls.filter((t) => /^fbw\s*[ab]$/i.test(t.name));
     if (tplFbwAB.length >= 2) templatePresets.push({ id: "TPL_FBW_AB", label: "FBW A + B (2×/tydz.)", ids: tplFbwAB.map((t) => t.id), defaultDays: 2 });
-    const tplFbwRedu = poolTpls.filter((t) => /\bfbw\b/i.test(t.name) && /redu/i.test(t.name));
+    const tplFbwRedu = poolTpls.filter((t) => /\bfbw\b|full\s*body/i.test(t.name) && /redu/i.test(t.name));
     if (tplFbwRedu.length >= 2) templatePresets.push({ id: "TPL_FBW_REDU", label: "FBW Redu (2×/tydz.)", ids: tplFbwRedu.map((t) => t.id), defaultDays: 2 });
     const tplD13 = poolTpls.filter((t) => /^d[123]\b/i.test(t.name) && !/redu/i.test(t.name));
     if (tplD13.length >= 2) templatePresets.push({ id: "TPL_D1_D3", label: "D1 + D2 + D3 (3×/tydz.)", ids: tplD13.map((t) => t.id), defaultDays: 3 });
-    const tplPpl = poolTpls.filter((t) => /(push|pull|legs|tułów)/i.test(t.name) && !/^d[123]\b/i.test(t.name) && !/\bfbw\b/i.test(t.name));
+    const tplUL = poolTpls.filter((t) => /\b(upper|lower|góra|dół|gora|dol)\b/i.test(t.name) && !/\bfbw\b/i.test(t.name));
+    if (tplUL.length >= 2) {
+      const defD = Math.min(4, Math.max(2, tplUL.length === 2 ? 4 : tplUL.length));
+      templatePresets.push({ id: "TPL_UL", label: `Upper / Lower (${defD}×/tydz.)`, ids: tplUL.map((t) => t.id), defaultDays: defD });
+    }
+    const tplPpl = poolTpls.filter((t) => /(push|pull|legs|tułów|tulow)/i.test(t.name) && !/^d[123]\b/i.test(t.name) && !/\bfbw\b/i.test(t.name));
     if (tplPpl.length >= 2) {
       const defD = tplPpl.length === 2 ? 4 : Math.min(6, tplPpl.length * 2);
       templatePresets.push({ id: "TPL_PPL", label: `Push/Pull/Legs (${defD}×/tydz.)`, ids: tplPpl.map((t) => t.id), defaultDays: defD });
     }
     if (!templatePresets.length && poolTpls.length) {
-      const defIds = poolTpls.slice(0, Math.min(3, poolTpls.length)).map((t) => t.id);
-      templatePresets.push({ id: "TPL_DEFAULT", label: `${poolTpls[0].name} (...)`, ids: defIds, defaultDays: Math.max(2, defIds.length) });
+      const defIds = poolTpls.slice(0, Math.min(6, poolTpls.length)).map((t) => t.id);
+      const defDays = Math.max(2, Math.min(5, defIds.length));
+      templatePresets.push({ id: "TPL_DEFAULT", label: `Aktywne (${defIds.length} szablon${defIds.length === 1 ? "" : "y"})`, ids: defIds, defaultDays: defDays });
     }
 
     const prs = (raw.personal_records || []).map((pr) => ({
@@ -788,6 +841,7 @@
       presets,
       templateRoutines,
       templatePresets,
+      knownExStats: Array.from(knownExStats.values()).sort((a, b) => b.count - a.count),
       prs,
       measurements,
     };
@@ -1088,7 +1142,7 @@
     };
   }
 
-  function evaluateRuleMatrix(evalCtx, muscleMetaMap, exerciseMetaMap, missingMainNames, missingJointNames, isTemplateDryRun = false, rotationSummary = null) {
+  function evaluateRuleMatrix(evalCtx, muscleMetaMap, exerciseMetaMap, missingMainNames, missingJointNames, isTemplateDryRun = false, rotationSummary = null, evidence = {}) {
     const matrix = engineConfig.rulesMatrix;
     if (!matrix || !Array.isArray(matrix.rules)) {
       return {
@@ -1156,6 +1210,16 @@
       bad_exercise_order_sessions_count: hm.bad_exercise_order_sessions_count,
       detected_system_name: ds.name,
       muscles_in_mav_count: musclesInMav,
+      bad_order_examples: evidence.badOrderExamples || "izolacje lub męczący core wykonywane przed bojem złożonym",
+      bad_order_fix_hint: evidence.badOrderFixHint || "Przenieś wszystkie ruchy wielostawowe na pierwszą połowę sesji, a izolacje i brzuch ustaw na sam koniec.",
+      duplicate_profile_examples: evidence.duplicateProfileExamples || "dwa warianty o bardzo podobnym torze ruchu w jednym dniu",
+      high_axial_peak_example: evidence.highAxialPeakExample || "",
+      axial_swap_suggestion: evidence.axialSwapSuggestion || "Rozdziel ciężkie boje osiowe na osobne dni rotacji (np. A vs B) i zamień część wolnych wariantów na maszyny z podparciem.",
+      lt36h_overlap_example: evidence.lt36hOverlapExample || "",
+      lt48h_overlap_example: evidence.lt48hOverlapExample || "",
+      unilateral_examples: evidence.unilateralExamples || " (parzysta liczba ≥ 6 serii na sesję)",
+      long_session_drivers: evidence.longSessionDrivers || "",
+      long_session_fix_hint: evidence.longSessionFixHint || "Ogranicz liczbę serii roboczych na sesję do 16–24 (6–8 stacji) albo sparuj izolacje antagonistów w superserie.",
     };
 
     const sortedRules = [...matrix.rules]
@@ -1172,6 +1236,12 @@
         for (const [mId, mSpec] of muscleMetaMap.entries()) {
           if (evalConditionNode(rule.conditions, evalCtx, { muscle: mId })) {
             const mm = pmm[mId];
+            const peakDetail = evidence.musclePeakDetailMap ? evidence.musclePeakDetailMap.get(mId) : null;
+            const avgPerExp = evidence.muscleAvgPerExpMap ? evidence.muscleAvgPerExpMap.get(mId) : null;
+            let shortfallReason = "";
+            if (!isTemplateDryRun && mm.weekly_sets_fractional < mSpec.mev_sets && avgPerExp !== null && avgPerExp >= 3.2 && mm.fractional_frequency_per_week < 1.85) {
+              shortfallReason = ` (w pojedynczej sesji średnio ${fmtNum(avgPerExp)} s, wynik spada głównie przez realną częstotliwość ${fmtNum(sm.real_training_days_per_week)}×/tydz.)`;
+            }
             const vars = {
               ...baseVars,
               muscle_group: mSpec.name_pl,
@@ -1187,6 +1257,8 @@
               max_effective_sets_per_session: mSpec.max_effective_sets_per_session,
               fractional_frequency_per_week: roundTo(mm.fractional_frequency_per_week, 1),
               muscle_e1rm_slope_4w_pct: mm.muscle_e1rm_slope_4w_pct !== null ? roundTo(mm.muscle_e1rm_slope_4w_pct, 1) : "brak trendu",
+              session_junk_example: peakDetail ? ` — szczyt w „${peakDetail.routine}” (${peakDetail.date}): ${peakDetail.summary}` : "",
+              volume_shortfall_reason: shortfallReason,
             };
             candidates.push({ rule, targetKey: mId, targetLabel: mSpec.name_pl, vars });
           }
@@ -1269,6 +1341,7 @@
         type: r.type,
         severityScore: r.severity,
         severity: uiSeverity,
+        targetKey: cand.targetKey,
         targetLabel: cand.targetLabel,
         title: `${baseTitle}${cand.targetKey !== "global" ? ` — ${cand.targetLabel}` : ""}`,
         detail: renderTemplate(r.message_template, cand.vars),
@@ -1310,28 +1383,268 @@
   }
 
   function buildExerciseAdvice(ctx) {
-    if (ctx.cls.isBodyweightDom && ctx.recS1Reps >= 10 && ctx.status !== "PROGRES" && ctx.cls.primaryPatternId !== "core_anti_rotation") {
-      return "Robisz 10+ powt. z masą ciała — dopnij +2.5–5 kg na pas, aby wrócić w zakres 6–10 powt.";
+    if (ctx.cls.isBodyweightDom && ctx.recS1Reps >= 11 && ctx.status !== "PROGRES" && ctx.cls.primaryPatternId !== "core_anti_rotation") {
+      return `Robisz śr. ${fmtNum(ctx.recS1Reps)} powt. z masą ciała — dopnij +2.5–5 kg na pas, aby wrócić w zakres 6–10 powt.`;
     }
     if (ctx.cls.isCompound && ctx.recS1Reps <= 5.5 && (ctx.status === "STAGNACJA" || ctx.status === "REGRES" || ctx.midDrops >= 1)) {
-      return "Ściana 4–5 powt. lub zrzut ciężaru — cofnij ciężar o ~10% i buduj 6–8 powt. podwójną progresją.";
+      return "Ściana na 4–5 powt. lub zrzut ciężaru w serii — cofnij ciężar o ~10% i buduj 6–8 powt. podwójną progresją.";
+    }
+    if (!ctx.cls.isBodyweightDom && ctx.recS1Reps >= 17 && ctx.cls.primaryPatternId !== "core_anti_rotation" && ctx.cls.primaryBp !== "calves" && ctx.status !== "PROGRES") {
+      return `Bardzo wysokie powtórzenia (${fmtNum(ctx.recS1Reps)} powt.) przy braku wzrostu — zwiększ ciężar o 10–15% i celuj w 8–12 powt.`;
     }
     if (ctx.cls.isCompound && ctx.timerSec < 120 && ctx.avgDrop !== null && ctx.avgDrop >= 30) {
-      return `Timer to ${ctx.timerSec}s przy spadku ${ctx.avgDrop}% powt. — zwiększ przerwę do 150s.`;
+      return `Timer to ${ctx.timerSec}s przy spadku ${ctx.avgDrop}% powt. — zwiększ przerwę do 150–180s.`;
     }
     if (ctx.status === "REGRES") {
-      if (ctx.otherGymRec) return `Spadek o ${Math.abs(ctx.slopeOrDelta)}%, ale widać tag OneGym — porównuj maszyny osobno.`;
-      return `Regres e1RM (${ctx.slopeOrDelta}%) — sprawdź kumulację zmęczenia lub zastosuj tydzień deloadu (-15%).`;
+      if (ctx.otherGymRec) return `Spadek o ${Math.abs(ctx.slopeOrDelta)}%, ale widać notatkę o innej siłowni/bramie — porównuj ten sprzęt osobno.`;
+      return `Regres (${ctx.slopeOrDelta}%) — sprawdź zmęczenie tej partii lub zrób tydzień deloadu (-15% ciężaru, połowa serii).`;
     }
     if (ctx.status === "STAGNACJA") {
+      if (ctx.muscleZone === "ABOVE_MRV") {
+        return `Płasko przy objętości partii powyżej MRV (${fmtNum(ctx.muscleWeekly)} s/t) — odejmij 1–2 serie zamiast dokładać.`;
+      }
+      if (ctx.muscleZone === "MV_MAINTENANCE" || ctx.muscleZone === "BELOW_MV") {
+        return `Brak skoku przy niskiej objętości partii (${fmtNum(ctx.muscleWeekly)} s/t) — dołóż +1–2 serie w drugim dniu lub podbij intensywność do 1 RIR.`;
+      }
+      if (!ctx.cls.isCompound && ctx.timerSec >= 150) {
+        return `Stagnacja na izolacji (timer ${ctx.timerSec}s) — skróć przerwę do 60–90s, pilnuj pełnej kontroli ekscentryki i dorzuć +1 powt.`;
+      }
       return ctx.cls.isCompound
-        ? "Brak skoku w ostatnich tygodniach — ustaw jasny zakres powtórzeń i buduj zapas 1–2 RIR."
-        : "Płasko na izolacji — kontroluj fazę ekscentryczną i dorzuć +1 powt. przed podbiciem ciężaru.";
+        ? "Brak skoku w ostatnich tygodniach — ustaw jasny zakres powtórzeń (np. 6–8 lub 8–10) i dokładaj ciężar dopiero po domknięciu wszystkich serii."
+        : "Płasko na izolacji — zwolnij opuszczenie na 2s i dobijaj po +1 powt. w 2. i 3. serii przed zmianą obciążenia.";
     }
     if (ctx.status === "PROGRES") {
-      return `Dodatni trend (+${ctx.slopeOrDelta}%${ctx.usedSlope ? "/tydz." : ""}) — utrzymuj schemat i dokładaj dopiero po domknięciu widełek.`;
+      return `Dodatni trend (+${ctx.slopeOrDelta}%${ctx.usedSlope ? "/tydz." : ""}) — nie zmieniaj ćwiczenia, kontynuuj obecną progresję.`;
     }
-    return "Zbierz min. 3 tygodnie regularnych sesji, aby wyliczyć wiarygodny trend 4w/8w.";
+    return "Zbierz min. 3 tygodnie regularnych sesji na tym ćwiczeniu, aby wyliczyć wiarygodny trend 4w/8w.";
+  }
+
+  function buildPatternActionHints(ctx, knownExStats = []) {
+    const { m, patternAudit, exercises, evalCtx, isTemplateDryRun } = ctx;
+    const byPid = new Map(patternAudit.map((p) => [p.patternId, p]));
+    const sm = evalCtx.scope_metrics;
+    const pmm = evalCtx.per_muscle_metrics;
+    const hints = [];
+
+    const hypIso = byPid.get("hypertrophy_isolation");
+    const unilat = byPid.get("unilateral");
+    const horizPush = byPid.get("horizontal_push");
+    const vertPush = byPid.get("vertical_push");
+    const horizPull = byPid.get("horizontal_pull");
+    const vertPull = byPid.get("vertical_pull");
+    const kneeDom = byPid.get("knee_dominant");
+    const hipHinge = byPid.get("hip_hinge");
+
+    const findKnownForPattern = (pid) => {
+      const currentNames = new Set(exercises.map((e) => e.name.toLowerCase()));
+      return (knownExStats || [])
+        .filter((k) => k.cls && k.cls.patternIds.includes(pid) && !currentNames.has(k.name.toLowerCase()))
+        .slice(0, 2)
+        .map((k) => k.name);
+    };
+
+    const currentForPattern = (pObj) => (pObj && pObj.breakdown ? pObj.breakdown.slice(0, 2).map((b) => b.name) : []);
+
+    // 1. Session overload / long sessions — dynamically derived from THIS DB's exercises
+    if (m.avgWorkingSets > 25 || (hypIso && hypIso.perWeek > 18)) {
+      const isoSharePct = m.totalSets > 0 && hypIso ? Math.round((hypIso.totalSets / m.totalSets) * 100) : 0;
+      const topIsos = hypIso && hypIso.breakdown ? hypIso.breakdown.slice(0, 3).map((b) => b.name) : [];
+      if (isoSharePct >= 32 && topIsos.length) {
+        const pushIsos = exercises.filter((e) => !e.isCompound && (e.primaryBp === "triceps" || e.primaryBp === "chest"));
+        const pullOrOtherIsos = exercises.filter((e) => !e.isCompound && (e.primaryBp === "biceps" || e.primaryBp === "rear_delts" || e.primaryBp === "abs_core" || e.primaryBp === "calves"));
+        const pairTxt = pushIsos.length && pullOrOtherIsos.length
+          ? ` albo sparuj w superserię np. ${pushIsos[0].name} + ${pullOrOtherIsos[0].name}`
+          : " albo połącz niekonkurujące izolacje w superserie";
+        hints.push({
+          cls: "is-warn",
+          title: `Długie sesje (${fmtNum(m.avgWorkingSets)} s/sesję · ${isoSharePct}% izolacji)`,
+          text: `Najwięcej serii zabierają: ${topIsos.join(", ")} — przytnij im po 1 serii${pairTxt}.${unilat && unilat.perWeek >= 6 ? ` Sprawdź zapis L/P (${fmtNum(unilat.perWeek)} s/t), żeby nie dublować serii jednostronnych.` : ""}`,
+        });
+      } else {
+        const topCompounds = exercises.filter((e) => e.isCompound).slice(0, 2).map((e) => e.name);
+        hints.push({
+          cls: "is-warn",
+          title: `Dużo bojów na jednej sesji (${fmtNum(m.avgWorkingSets)} s/sesję)`,
+          text: `Obciążenie budują głównie boje złożone${topCompounds.length ? ` (${topCompounds.join(", ")})` : ""} — przenieś część stacji na dodatkowy dzień albo ogranicz wtórne warianty.`,
+        });
+      }
+    }
+
+    // 2. Low primary patterns — check existing exercises in scope or whole DB first
+    if (kneeDom && (kneeDom.zone === "Niska" || kneeDom.zone === "Brak")) {
+      const cur = currentForPattern(kneeDom);
+      const fromDb = findKnownForPattern("knee_dominant");
+      const suggestion = cur.length
+        ? `Podbij o +1–2 serie w drugim dniu tygodnia obecne ćwiczenie (${cur.join(" / ")}) lub dodaj drugi wariant.`
+        : (fromDb.length
+          ? `W całej bazie masz już ${fromDb.join(" / ")} — przywróć 2–3 serie tego wzorca w mikrocyklu.`
+          : "Dorzuć 2–3 serie ruchu kolanowego (np. Hack Squat, Leg Press lub Bułgary).");
+      hints.push({
+        cls: "is-warn",
+        title: `Noga — kolano (${fmtNum(kneeDom.perWeek)} s/t · ${fmtNum(kneeDom.freqPerWeek)}×)`,
+        text: suggestion,
+      });
+    }
+
+    if (hipHinge && (hipHinge.zone === "Niska" || hipHinge.zone === "Brak")) {
+      const cur = currentForPattern(hipHinge);
+      const fromDb = findKnownForPattern("hip_hinge");
+      const suggestion = cur.length
+        ? `Zwiększ dawkę w ${cur.join(" / ")} do min. 4 serii/tydz. (lub rozłóż na 2 sesje).`
+        : (fromDb.length
+          ? `Masz w bazie ${fromDb.join(" / ")} — dorzuć 3–4 serie w tygodniu na tył uda i pośladek.`
+          : "Dodaj RDL, Hip Thrust albo Back Extension (min. 4 serie/tydz.).");
+      hints.push({
+        cls: "is-warn",
+        title: `Noga — biodro (${fmtNum(hipHinge.perWeek)} s/t · ${fmtNum(hipHinge.freqPerWeek)}×)`,
+        text: suggestion,
+      });
+    }
+
+    if (vertPull && (vertPull.zone === "Niska" || vertPull.zone === "Brak")) {
+      const totalBack = (horizPull ? horizPull.perWeek : 0) + vertPull.perWeek;
+      const curVp = currentForPattern(vertPull);
+      const fromDbVp = findKnownForPattern("vertical_pull");
+      const rowNames = currentForPattern(horizPull);
+      hints.push({
+        cls: totalBack >= 8 ? "is-info" : "is-warn",
+        title: `Przyciąganie pionowe (${fmtNum(vertPull.perWeek)} s/t)`,
+        text: totalBack >= 8
+          ? `Łącznie z wiosłowaniami${rowNames.length ? ` (${rowNames.join(", ")})` : ""} plecy dostają ${fmtNum(totalBack)} s/t — podciąganie możesz zostawić lub podbić o +1 serię.`
+          : (curVp.length
+            ? `Podbij ${curVp[0]} o +1–2 serie albo dorzuć w drugim dniu.`
+            : (fromDbVp.length ? `Wróć do ${fromDbVp[0]} (2–3 serie/tydz.).` : "Dodaj 2–3 serie podciągania lub ściągania drążka.")),
+      });
+    }
+
+    if (vertPush && (vertPush.zone === "Niska" || vertPush.zone === "Brak")) {
+      const hPushVal = horizPush ? horizPush.perWeek : 0;
+      const curHoriz = currentForPattern(horizPush);
+      const fromDbVp = findKnownForPattern("vertical_push");
+      hints.push({
+        cls: hPushVal >= 5 ? "is-info" : "is-warn",
+        title: `Wypychanie pionowe (${fmtNum(vertPush.perWeek)} s/t)`,
+        text: hPushVal >= 5
+          ? `Przy ${fmtNum(hPushVal)} s/t wyciskania na klatkę${curHoriz.length ? ` (${curHoriz[0]})` : ""} przedni akton ma już ${fmtNum(pmm.front_delts.weekly_sets_fractional)} s/t — nie wymaga dokładania.`
+          : (fromDbVp.length ? `Dodaj 2–3 serie ${fromDbVp[0]} w jednym z dni.` : "Dodaj 3–4 serie wyciskania nad głowę w tygodniu."),
+      });
+    }
+
+    if ((horizPush && (horizPush.zone === "Niska" || horizPush.zone === "Brak")) || (horizPull && (horizPull.zone === "Niska" || horizPull.zone === "Brak"))) {
+      const lowNames = [];
+      if (horizPush && (horizPush.zone === "Niska" || horizPush.zone === "Brak")) lowNames.push(`wyciskanie poziome (${fmtNum(horizPush.perWeek)} s/t)`);
+      if (horizPull && (horizPull.zone === "Niska" || horizPull.zone === "Brak")) lowNames.push(`wiosłowanie (${fmtNum(horizPull.perWeek)} s/t)`);
+      const freqNote = !isTemplateDryRun && sm.real_training_days_per_week < 1.85 ? ` przy ${fmtNum(sm.real_training_days_per_week)} sesjach/tydz.` : "";
+      hints.push({
+        cls: "is-warn",
+        title: "Niskie wzorce poziome",
+        text: `Do progu 4–6 s/t brakuje w: ${lowNames.join(" oraz ")}${freqNote}. Podnieś do min. 3 serii na sesję przy 2×/tydz.`,
+      });
+    }
+
+    return hints;
+  }
+
+  function buildActionBrief({ m, system, ratios, firedFlags, volume, exercises, evalCtx, isTemplateDryRun }) {
+    const pluses = [];
+    const improves = [];
+    const nextSteps = [];
+    const sm = evalCtx.scope_metrics;
+
+    // 1. What works well (pluses)
+    if (!isTemplateDryRun && !m.tooShortPeriod) {
+      const topGainComp = exercises
+        .filter((e) => e.status === "PROGRES" && e.isCompound)
+        .sort((a, b) => (b.e1rmSlope4w ?? b.deltaPct ?? 0) - (a.e1rmSlope4w ?? a.deltaPct ?? 0));
+      const topGainIso = exercises
+        .filter((e) => e.status === "PROGRES" && !e.isCompound && e.primaryBp !== "abs_core")
+        .sort((a, b) => (b.e1rmSlope4w ?? b.deltaPct ?? 0) - (a.e1rmSlope4w ?? a.deltaPct ?? 0));
+      const topPool = topGainComp.length ? topGainComp : topGainIso;
+      if (topPool.length) {
+        const listStr = topPool.slice(0, 2).map((e) => {
+          const val = e.e1rmSlope4w !== null ? `+${fmtNum(e.e1rmSlope4w)}%/t` : `+${fmtNum(e.deltaPct)}%`;
+          return `${e.name} (${val})`;
+        }).join(", ");
+        pluses.push(`Rośnie siła: ${listStr}.`);
+      } else if (m.statusCounts.PROGRES > 0) {
+        pluses.push(`${m.statusCounts.PROGRES} ćwiczeń w trendzie wzrostowym.`);
+      }
+    }
+
+    const proFlags = firedFlags.filter((f) => f.type === "PRO");
+    const nonPerExPro = proFlags.filter((f) => !f.rule_id.startsWith("PROG_"));
+    if (nonPerExPro.length) {
+      pluses.push(nonPerExPro[0].detail.replace(/\.$/, "") + ".");
+      if (nonPerExPro.length > 1) pluses.push(nonPerExPro[1].title + ".");
+    }
+    if (!pluses.length) {
+      const mavMuscles = volume.filter((v) => v.zoneCode === "MEV_TO_MAV" || v.zoneCode === "UPPER_MAV").map((v) => v.bucket);
+      if (mavMuscles.length) {
+        pluses.push(`W strefie wzrostu MEV/MAV: ${mavMuscles.slice(0, 4).join(", ")}${mavMuscles.length > 4 ? ` (+${mavMuscles.length - 4})` : ""}.`);
+      } else if (ratios.pushPullRatio >= 0.65 && ratios.pushPullRatio <= 1.3) {
+        pluses.push(`Zrównoważony bilans Push:Pull (${fmtNum(ratios.pushPullRatio)}:1).`);
+      } else {
+        pluses.push(`Rozpoznana baza: ${system.name} (${fmtNum(m.freqPerWeek)}×/tydz.).`);
+      }
+    }
+
+    // 2. Top prioritized improvements (deduplicated)
+    const issueFlags = firedFlags.filter((f) => f.type === "CON" || f.type === "WARNING");
+    const pickedCategories = new Set();
+    const seenGroups = new Set();
+
+    for (const f of issueFlags) {
+      let topic = f.rule_id;
+      if (f.rule_id === "VOL_BELOW_MV_DETRAINING" || f.rule_id === "VOL_BETWEEN_MV_AND_MEV") {
+        // Avoid spamming one muscle per bullet if lower_body_neglect already covers legs
+        if (["quads", "hamstrings", "glutes", "calves"].includes(f.targetKey) || pickedCategories.has("LOW_VOL_BUCKET")) {
+          continue;
+        }
+        topic = "LOW_VOL_BUCKET";
+      } else if (f.rule_id === "BIO_LOWER_BODY_NEGLECT") {
+        pickedCategories.add("LOW_VOL_BUCKET");
+      } else if (f.rule_id === "FAT_INTRA_SESSION_EXCESSIVE_REP_DROP") {
+        if (seenGroups.has("SHORT_REST")) continue;
+        seenGroups.add("SHORT_REST");
+      } else if (f.rule_id === "PROG_PLATEAU_STAGNATION" || f.rule_id === "PROG_STRENGTH_REGRESSION") {
+        if (seenGroups.has("PLATEAU_REGRES")) continue;
+        seenGroups.add("PLATEAU_REGRES");
+      }
+
+      if (seenGroups.has(topic)) continue;
+      seenGroups.add(topic);
+      if (topic === "LOW_VOL_BUCKET") pickedCategories.add("LOW_VOL_BUCKET");
+
+      improves.push(f.detail);
+      nextSteps.push(f.action);
+      if (improves.length >= 3) break;
+    }
+
+    if (!improves.length) {
+      const stagEx = exercises.find((e) => e.status === "STAGNACJA" && e.isCompound) || exercises.find((e) => e.status === "STAGNACJA");
+      const lowM = volume.filter((v) => (v.zoneCode === "BELOW_MV" || v.zoneCode === "MV_MAINTENANCE") && v.mv > 0).map((v) => v.bucket);
+      if (stagEx) {
+        improves.push(`Płaski trend w ${stagEx.name} — brak wyraźnego skoku ciężaru/powtórzeń.`);
+        nextSteps.push(stagEx.advice);
+      } else if (lowM.length) {
+        improves.push(`Poniżej progu wzrostu MEV pozostają: ${lowM.slice(0, 3).join(", ")}.`);
+        nextSteps.push(`Jeśli zależy Ci na ich wzroście, dorzuć +2–3 serie/tydz. na ${lowM[0]}.`);
+      } else {
+        improves.push("Brak krytycznych błędów w analizowanym zakresie.");
+        nextSteps.push(`Trzymaj konsekwentnie obecny plan (${fmtNum(sm.real_training_days_per_week)}×/tydz.) i progresuj na 1–2 RIR.`);
+      }
+    }
+
+    const verdict = issueFlags.some((f) => f.type === "CON")
+      ? "Wymaga korekt priorytetowych"
+      : (issueFlags.length >= 2 ? "Dobry trzon, drobne luki do poprawy" : "Spójny, dobrze zbilansowany plan");
+
+    return {
+      verdict,
+      pluses: pluses.slice(0, 2),
+      improves: improves.slice(0, 3),
+      nextSteps: nextSteps.slice(0, 3),
+    };
   }
 
   function analyzeScope(index, opts = {}) {
@@ -1358,6 +1671,25 @@
         if (toSecEnd && s.startSec > toSecEnd) return false;
         return true;
       });
+
+      if (opts.timePreset && scopedSessions.length >= 2) {
+        const refMax = scopedSessions[scopedSessions.length - 1].startSec || index.latestGlobalTs;
+        if (opts.timePreset === "RECENT_4W") {
+          scopedSessions = scopedSessions.filter((s) => s.startSec >= refMax - 28 * 86400);
+        } else if (opts.timePreset === "PREV_4W") {
+          scopedSessions = scopedSessions.filter((s) => s.startSec >= refMax - 56 * 86400 && s.startSec < refMax - 28 * 86400);
+        } else if (opts.timePreset === "RECENT_8W") {
+          scopedSessions = scopedSessions.filter((s) => s.startSec >= refMax - 56 * 86400);
+        } else if (opts.timePreset === "PREV_8W") {
+          scopedSessions = scopedSessions.filter((s) => s.startSec >= refMax - 112 * 86400 && s.startSec < refMax - 56 * 86400);
+        } else if (opts.timePreset === "FIRST_HALF") {
+          const mid = Math.ceil(scopedSessions.length / 2);
+          scopedSessions = scopedSessions.slice(0, mid);
+        } else if (opts.timePreset === "SECOND_HALF") {
+          const mid = Math.ceil(scopedSessions.length / 2);
+          scopedSessions = scopedSessions.slice(mid);
+        }
+      }
     }
 
     const firstSec = scopedSessions.length ? scopedSessions[0].startSec : 0;
@@ -1474,6 +1806,17 @@
     const exSessionPoints = new Map();
     const exMetaById = new Map();
 
+    // Concrete patient evidence accumulators for dynamic, database-specific recommendations
+    const badOrderPairCounts = new Map();
+    const duplicatePairCounts = new Map();
+    const lt36hOverlapCounts = new Map();
+    const lt48hOverlapCounts = new Map();
+    const unilateralCandidateNames = new Set();
+    const musclePeakDetailMap = new Map();
+    let maxAxialSessionDetail = null;
+    const axialFreeRowNames = new Set();
+    const axialLegLiftNames = new Set();
+
     for (const s of scopedSessions) {
       if (s.month !== "?") {
         if (!monthlyMap.has(s.month)) {
@@ -1495,8 +1838,11 @@
       const sessDirect = new Map();
       const sessFrac = new Map();
       const sessProfileExNames = new Map();
+      const sessProfileExList = new Map();
+      const sessMuscleExSummary = new Map();
       let sessAxialLoad = 0;
       const highAxialExInSession = new Set();
+      const sessAxialLifts = [];
 
       // Composition flags for ETAP 2 detection_signature
       let hasLowerCompOrMajor = 0;
@@ -1526,7 +1872,12 @@
         const cat = catMap.get(ex.cls.categoryId) || catMap.values().next().value;
         const axialW = Number(cat.axial_fatigue_1_to_5 || 1);
         sessAxialLoad += wLen * axialW;
-        if (axialW >= 4) highAxialExInSession.add(ex.eid);
+        if (axialW >= 4) {
+          highAxialExInSession.add(ex.eid);
+          sessAxialLifts.push({ name: ex.name, catId: ex.cls.categoryId });
+          if (ex.cls.categoryId === "horizontal_row_axial") axialFreeRowNames.add(ex.name);
+          if (ex.cls.primaryPatternId === "knee_dominant" || ex.cls.primaryPatternId === "hip_hinge") axialLegLiftNames.add(ex.name);
+        }
 
         totalValidSets += wLen;
         if (ex.cls.isCompound) compoundSetsTotal += wLen;
@@ -1566,6 +1917,7 @@
         const notesJoined = ex.notes.join(" ");
         if ((ex.cls.isUnilateral || ex.cls.countDoubleVolume || UNILATERAL_NOTE_RE.test(notesJoined)) && wLen >= 6 && wLen % 2 === 0) {
           unilateralDoubleCandidates += 1;
+          unilateralCandidateNames.add(ex.name);
         }
 
         // Patterns accumulation
@@ -1597,6 +1949,8 @@
           }
           sessDirect.set(mId, (sessDirect.get(mId) || 0) + wLen * 1.0);
           sessFrac.set(mId, (sessFrac.get(mId) || 0) + wLen * 1.0);
+          if (!sessMuscleExSummary.has(mId)) sessMuscleExSummary.set(mId, []);
+          sessMuscleExSummary.get(mId).push({ name: ex.name, sets: wLen });
         }
         for (const mId of cat.synergist_muscles_0_5 || []) {
           const ma = muscleAcc.get(mId);
@@ -1610,8 +1964,10 @@
         // Profile tracking (duplicate resistance angle inside same session)
         if (!sessProfileExNames.has(ex.cls.resistanceProfile)) {
           sessProfileExNames.set(ex.cls.resistanceProfile, new Set());
+          sessProfileExList.set(ex.cls.resistanceProfile, new Map());
         }
         sessProfileExNames.get(ex.cls.resistanceProfile).add(ex.eid);
+        sessProfileExList.get(ex.cls.resistanceProfile).set(ex.eid, ex.name);
 
         // Set-level intensity, RPE, rep ranges, weight logging
         for (const ws of ex.workSets) {
@@ -1640,20 +1996,30 @@
         }
 
         // Check exercise order (core or single-joint isolation before heavy/same-muscle compound)
-        if (!sessHasBadOrder) {
-          if (ex.cls.primaryPatternId === "core_anti_rotation") {
-            const laterHeavy = s.exercises.slice(exIdx + 1).some((later) => later.workSets.length > 0 && later.cls.axialScore >= 4);
-            if (laterHeavy) sessHasBadOrder = true;
-          } else if (!ex.cls.isCompound && ex.cls.primaryPatternId !== "joint_health_isolation") {
-            const laterConflict = s.exercises.slice(exIdx + 1).some((later) => {
-              if (!later.workSets.length || !later.cls.isCompound) return false;
-              const primeHit = later.cls.directMuscles.some((dm) => ex.cls.directMuscles.includes(dm));
-              const keySynergistPreExhaust =
-                (ex.cls.directMuscles.includes("triceps") && later.cls.pushOrPull === "push") ||
-                (ex.cls.directMuscles.includes("biceps") && later.cls.pushOrPull === "pull");
-              return primeHit || keySynergistPreExhaust;
-            });
-            if (laterConflict) sessHasBadOrder = true;
+        if (ex.cls.primaryPatternId === "core_anti_rotation") {
+          const laterHeavy = s.exercises.slice(exIdx + 1).find((later) => later.workSets.length > 0 && later.cls.axialScore >= 4);
+          if (laterHeavy) {
+            sessHasBadOrder = true;
+            const pk = `${ex.name}|||${laterHeavy.name}`;
+            const cur = badOrderPairCounts.get(pk) || { first: ex.name, second: laterHeavy.name, count: 0 };
+            cur.count += 1;
+            badOrderPairCounts.set(pk, cur);
+          }
+        } else if (!ex.cls.isCompound && ex.cls.primaryPatternId !== "joint_health_isolation") {
+          const laterConflict = s.exercises.slice(exIdx + 1).find((later) => {
+            if (!later.workSets.length || !later.cls.isCompound) return false;
+            const primeHit = later.cls.directMuscles.some((dm) => ex.cls.directMuscles.includes(dm));
+            const keySynergistPreExhaust =
+              (ex.cls.directMuscles.includes("triceps") && later.cls.pushOrPull === "push") ||
+              (ex.cls.directMuscles.includes("biceps") && later.cls.pushOrPull === "pull");
+            return primeHit || keySynergistPreExhaust;
+          });
+          if (laterConflict) {
+            sessHasBadOrder = true;
+            const pk = `${ex.name}|||${laterConflict.name}`;
+            const cur = badOrderPairCounts.get(pk) || { first: ex.name, second: laterConflict.name, count: 0 };
+            cur.count += 1;
+            badOrderPairCounts.set(pk, cur);
           }
         }
 
@@ -1727,7 +2093,16 @@
       // Update per-session muscle peaks
       for (const [mId, cnt] of sessDirect.entries()) {
         const ma = muscleAcc.get(mId);
-        if (ma && cnt > ma.maxDirectSession) ma.maxDirectSession = cnt;
+        if (ma && cnt > ma.maxDirectSession) {
+          ma.maxDirectSession = cnt;
+          const sumItems = sessMuscleExSummary.get(mId) || [];
+          musclePeakDetailMap.set(mId, {
+            sets: cnt,
+            routine: s.name,
+            date: s.date,
+            summary: sumItems.map((x) => `${x.name} (${x.sets}s)`).join(" + "),
+          });
+        }
       }
       for (const [mId, cnt] of sessFrac.entries()) {
         const ma = muscleAcc.get(mId);
@@ -1738,36 +2113,57 @@
       if (s.startSec && prevSessionFracState && prevSessionFracState.ts) {
         const hrs = (s.startSec - prevSessionFracState.ts) / 3600;
         if (hrs >= 4.0) {
-          let overlapFound = false;
+          const overlapMuscles = [];
           for (const [mId, currDir] of sessDirect.entries()) {
             const prevFrac = prevSessionFracState.frac.get(mId) || 0;
             const prevDir = prevSessionFracState.dir.get(mId) || 0;
             const currFrac = sessFrac.get(mId) || 0;
             if ((prevFrac >= 1.5 && currDir >= 1.0) || (prevDir >= 1.0 && currFrac >= 1.5)) {
-              overlapFound = true;
-              break;
+              const mName = muscleMetaMap.get(mId) ? muscleMetaMap.get(mId).name_pl : mId;
+              overlapMuscles.push(mName);
             }
           }
-          if (overlapFound) {
+          if (overlapMuscles.length) {
             if (sameMuscleMinRecHrs === null || hrs < sameMuscleMinRecHrs) sameMuscleMinRecHrs = hrs;
-            if (hrs < 36.0) sameMuscleLt36h += 1;
-            if (hrs < 48.0) sameMuscleLt48h += 1;
+            if (hrs < 36.0) {
+              sameMuscleLt36h += 1;
+              const k36 = `${overlapMuscles[0]} (${prevSessionFracState.name} → ${s.name})`;
+              lt36hOverlapCounts.set(k36, (lt36hOverlapCounts.get(k36) || 0) + 1);
+            }
+            if (hrs < 48.0) {
+              sameMuscleLt48h += 1;
+              const k48 = `${overlapMuscles[0]} (${prevSessionFracState.name} → ${s.name})`;
+              lt48hOverlapCounts.set(k48, (lt48hOverlapCounts.get(k48) || 0) + 1);
+            }
           }
         }
       }
       if (s.startSec) {
-        prevSessionFracState = { ts: s.startSec, dir: sessDirect, frac: sessFrac };
+        prevSessionFracState = { ts: s.startSec, name: s.name, dir: sessDirect, frac: sessFrac };
       }
 
       if (sessHasBadOrder) badOrderSessions += 1;
-      for (const exSet of sessProfileExNames.values()) {
-        if (exSet.size >= 2) {
-          duplicateProfileSessions += 1;
-          break;
+      let sessHasDupProfile = false;
+      for (const nameMap of sessProfileExList.values()) {
+        if (nameMap.size >= 2) {
+          sessHasDupProfile = true;
+          const names = Array.from(nameMap.values()).slice(0, 2).sort();
+          const dpKey = `${names[0]} + ${names[1]}`;
+          duplicatePairCounts.set(dpKey, (duplicatePairCounts.get(dpKey) || 0) + 1);
         }
       }
+      if (sessHasDupProfile) duplicateProfileSessions += 1;
+
       sessionAxialLoads.push(sessAxialLoad);
       if (highAxialExInSession.size > highAxialInSessionMax) highAxialInSessionMax = highAxialExInSession.size;
+      if (sessAxialLifts.length && (!maxAxialSessionDetail || sessAxialLoad > maxAxialSessionDetail.load)) {
+        maxAxialSessionDetail = {
+          load: sessAxialLoad,
+          date: s.date,
+          routine: s.name,
+          lifts: sessAxialLifts.map((l) => l.name),
+        };
+      }
 
       // Classify individual session pattern for ETAP 2 detection_signature
       const upperTotal = upperPushSetsInSess + upperPullSetsInSess;
@@ -1962,18 +2358,6 @@
         rep_drop_across_sets_pct: avgDrop,
       };
 
-      const advice = buildExerciseAdvice({
-        status,
-        cls,
-        recS1Reps,
-        avgDrop,
-        midDrops,
-        timerSec,
-        otherGymRec,
-        slopeOrDelta,
-        usedSlope,
-      });
-
       exercises.push({
         eid,
         name: ename,
@@ -2011,7 +2395,18 @@
         timerStr: fmtSec(timerSec),
         timerIsDefault,
         avgRepDropPct: avgDrop,
-        advice,
+        advice: "",
+        _adviceCtx: {
+          status,
+          cls,
+          recS1Reps,
+          avgDrop,
+          midDrops,
+          timerSec,
+          otherGymRec,
+          slopeOrDelta,
+          usedSlope,
+        },
         history: pts,
       });
     }
@@ -2020,6 +2415,7 @@
 
     // Finalize per_muscle_metrics with fractional volume & per-muscle e1RM slopes
     const perMuscleMetrics = {};
+    const muscleAvgPerExpMap = new Map();
     const volume = [];
 
     for (const [mId, acc] of muscleAcc.entries()) {
@@ -2029,6 +2425,9 @@
       const wFrac = roundTo(wDir + wSyn, 2);
       const dFreq = roundTo(acc.directDates.size / effectiveWeeks, 2);
       const fFreq = roundTo(acc.fracDates.size / effectiveWeeks, 2);
+      if (acc.fracDates.size > 0) {
+        muscleAvgPerExpMap.set(mId, roundTo((acc.directSets + acc.synergistSets) / acc.fracDates.size, 1));
+      }
 
       let zoneCode = "BELOW_MV";
       let zoneLabel = "Brak";
@@ -2250,6 +2649,77 @@
     const system = detectTrainingSystem(evalCtx);
     evalCtx.detected_system = system;
 
+    // Finalize exercise advice with each primary muscle's MEV/MRV zone context
+    for (const ex of exercises) {
+      const pm = perMuscleMetrics[ex.primaryBp];
+      ex.advice = buildExerciseAdvice({
+        ...ex._adviceCtx,
+        muscleZone: pm ? pm.volume_zone_fractional : null,
+        muscleWeekly: pm ? pm.weekly_sets_fractional : null,
+      });
+      delete ex._adviceCtx;
+    }
+
+    // Format concrete patient evidence strings for rule templates
+    const topBadPairs = Array.from(badOrderPairCounts.values()).sort((a, b) => b.count - a.count).slice(0, 2);
+    const badOrderExamples = topBadPairs.length
+      ? topBadPairs.map((p) => `„${p.first}” przed „${p.second}” (${p.count}×)`).join(", ")
+      : "izolacje lub męczący core wykonywane przed bojem złożonym";
+    const badOrderFixHint = topBadPairs.length
+      ? `Przenieś ćwiczenia izolowane/core (${Array.from(new Set(topBadPairs.map((p) => p.first))).join(", ")}) na koniec sesji — po głównych bojach (${Array.from(new Set(topBadPairs.map((p) => p.second))).join(", ")}).`
+      : "Przenieś wszystkie ruchy wielostawowe na pierwszą połowę sesji, a izolacje i brzuch ustaw na sam koniec.";
+
+    const topDupPairs = Array.from(duplicatePairCounts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 2);
+    const duplicateProfileExamples = topDupPairs.length
+      ? `najczęściej: ${topDupPairs.map(([lbl, cnt]) => `${lbl} (${cnt}×)`).join("; ")}`
+      : "dwa warianty o bardzo podobnym torze ruchu w jednym dniu";
+
+    const highAxialPeakExample = maxAxialSessionDetail && maxAxialSessionDetail.lifts.length
+      ? ` — szczyt w „${maxAxialSessionDetail.routine}” (${maxAxialSessionDetail.date}): ${maxAxialSessionDetail.lifts.join(" + ")}`
+      : "";
+    const rowList = Array.from(axialFreeRowNames).slice(0, 2);
+    const legList = Array.from(axialLegLiftNames).slice(0, 2);
+    let axialSwapSuggestion = "Rozdziel ciężkie boje osiowe na osobne dni (np. A vs B) i zamień część wolnych wariantów na maszyny z podparciem.";
+    if (legList.length >= 2 && rowList.length) {
+      axialSwapSuggestion = `Rozdziel ${legList.join(" i ")} na osobne dni rotacji oraz rozważ zamianę ${rowList.join(" / ")} na wiosło z podparciem klatki (Chest Supported Row).`;
+    } else if (legList.length >= 2) {
+      axialSwapSuggestion = `Rozdziel ${legList.join(" i ")} na osobne dni rotacji (np. A vs B) albo zamień jedno z nich na wariant z podparciem (Hack Squat / Leg Press).`;
+    } else if (rowList.length) {
+      axialSwapSuggestion = `Zamień wolne wiosło (${rowList.join(" / ")}) na wariant z podparciem klatki (Chest Supported Row / wyciąg siedząc), żeby odciążyć lędźwie.`;
+    }
+
+    const top36h = Array.from(lt36hOverlapCounts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 2);
+    const lt36hOverlapExample = top36h.length ? `; najczęściej: ${top36h.map(([k, c]) => `${k} ${c}×`).join(", ")}` : "";
+    const top48h = Array.from(lt48hOverlapCounts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 2);
+    const lt48hOverlapExample = top48h.length ? ` — głównie ${top48h.map(([k, c]) => `${k} ${c}×`).join(", ")}` : "";
+
+    const uniArr = Array.from(unilateralCandidateNames).slice(0, 3);
+    const unilateralExamples = uniArr.length ? ` (m.in. ${uniArr.join(", ")})` : " (parzysta liczba ≥ 6 serii na sesję)";
+
+    const topIsosForLong = exercises.filter((e) => !e.isCompound).slice(0, 3).map((e) => e.name);
+    const topCompForLong = exercises.filter((e) => e.isCompound).slice(0, 2).map((e) => e.name);
+    const longSessionDrivers = topIsosForLong.length
+      ? ` — najwięcej serii zbierają: ${topIsosForLong.join(", ")}`
+      : (topCompForLong.length ? ` — najwięcej serii w: ${topCompForLong.join(", ")}` : "");
+    const longSessionFixHint = topIsosForLong.length >= 2
+      ? `Ogranicz serie na izolacjach (${topIsosForLong.join(", ")}) do 2–3 na ćwiczenie albo połącz niekonkurujące stacje (np. kończyny/core) w superserie, żeby zejść do 16–24 serii na sesję.`
+      : "Ogranicz liczbę serii roboczych na sesję do 16–24 (6–8 stacji) albo przenieś nadmiarowe ćwiczenia na dodatkowy dzień treningowy.";
+
+    const evidence = {
+      badOrderExamples,
+      badOrderFixHint,
+      duplicateProfileExamples,
+      highAxialPeakExample,
+      axialSwapSuggestion,
+      lt36hOverlapExample,
+      lt48hOverlapExample,
+      unilateralExamples,
+      longSessionDrivers,
+      longSessionFixHint,
+      musclePeakDetailMap,
+      muscleAvgPerExpMap,
+    };
+
     const { firedFlags, suppressedTraces, engineReady } = evaluateRuleMatrix(
       evalCtx,
       muscleMetaMap,
@@ -2257,7 +2727,8 @@
       missingMainNames,
       missingJointNames,
       isTemplateDryRun,
-      rotationSummary
+      rotationSummary,
+      evidence
     );
 
     const splitMismatchFlag = firedFlags.find((f) => f.category === "SPLIT_MISMATCH" && f.rule_id !== "SPLIT_SESSION_TOO_LONG_OVERLOADED" && f.rule_id !== "SPLIT_LOW_DENSITY_JUNK_TIME");
@@ -2298,11 +2769,28 @@
       engineReady,
     };
 
+    const patternHints = buildPatternActionHints(
+      { m: meta, patternAudit, exercises, evalCtx, isTemplateDryRun },
+      index.knownExStats || []
+    );
+    const actionBrief = buildActionBrief({
+      m: meta,
+      system,
+      ratios,
+      firedFlags,
+      volume,
+      exercises,
+      evalCtx,
+      isTemplateDryRun,
+    });
+
     return {
       meta,
       system,
       ratios,
       patternAudit,
+      patternHints,
+      actionBrief,
       edgeFlags: firedFlags,
       suppressedTraces,
       engineMetrics: evalCtx,

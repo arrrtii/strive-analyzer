@@ -42,7 +42,7 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
     showAllFlagsMobile: false,
     showAllChangesMobile: false,
     showAllMonthlyMobile: false,
-    mobileFiltersOpen: false,
+    mobileDatesOpen: false,
     cmpPresetIdA: "ALL",
     cmpPresetIdB: "ALL",
     cmpRoutinesA: new Set(),
@@ -122,14 +122,34 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
     }
   }
 
-  function updateMobileFilterToggle() {
-    const wrap = $("filterDetailsWrap");
-    const btn = $("toggleMobileFiltersBtn");
-    if (!wrap || !btn) return;
-    wrap.classList.toggle("mobile-collapsed", !state.mobileFiltersOpen);
-    btn.textContent = state.mobileFiltersOpen ? "Zwiń filtry ▴" : "Filtry ▾";
-    btn.setAttribute("aria-expanded", String(state.mobileFiltersOpen));
-    btn.classList.toggle("open", state.mobileFiltersOpen);
+  function updateManualDateToggle() {
+    const pair = $("manualDatePair");
+    const btn = $("toggleManualDatesBtn");
+    if (!pair || !btn) return;
+    pair.classList.toggle("mobile-dates-hidden", !state.mobileDatesOpen);
+    btn.textContent = state.mobileDatesOpen ? "Daty ▴" : "Daty ▾";
+    btn.setAttribute("aria-expanded", String(state.mobileDatesOpen));
+    btn.classList.toggle("open", state.mobileDatesOpen);
+  }
+
+  function scrollToSectionTop(tabName) {
+    if (!state.index || tabName === "overview" || tabName === "compare" || tabName === "data") {
+      window.scrollTo(0, 0);
+      return;
+    }
+    const mainEl = $("mainContent");
+    const headerEl = document.querySelector(".topbar");
+    if (!mainEl) {
+      window.scrollTo(0, 0);
+      return;
+    }
+    const headerH = headerEl ? headerEl.getBoundingClientRect().height : 0;
+    const targetTop = Math.max(0, Math.round(window.scrollY + mainEl.getBoundingClientRect().top - headerH - 6));
+    if (isMobileView() || targetTop > 180) {
+      window.scrollTo(0, targetTop);
+    } else {
+      window.scrollTo(0, 0);
+    }
   }
 
   function activateTab(tabName, fromUserClick = false) {
@@ -146,10 +166,6 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
     const fb = $("filterBar");
     if (fb) {
       fb.classList.toggle("hidden", !state.index || tabName === "compare" || tabName === "data");
-    }
-    if (fromUserClick && state.mobileFiltersOpen) {
-      state.mobileFiltersOpen = false;
-      updateMobileFilterToggle();
     }
     if (state.index) {
       $("emptyStateView").classList.add("hidden");
@@ -171,6 +187,7 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
         }
       }
     }
+    if (fromUserClick) scrollToSectionTop(tabName);
   }
 
   function loadDataset(sourceName, compactData, persistLocal = true) {
@@ -197,13 +214,13 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
     state.showAllFlagsMobile = false;
     state.showAllChangesMobile = false;
     state.showAllMonthlyMobile = false;
-    state.mobileFiltersOpen = false;
+    state.mobileDatesOpen = false;
     state.llmMarkdown = "";
     $("aiPreviewBox").value = "";
 
     $("sourceBadge").textContent = sourceName;
     $("emptyStateView").classList.add("hidden");
-    updateMobileFilterToggle();
+    updateManualDateToggle();
 
     initCompareDefaults();
     renderFilterBar();
@@ -222,26 +239,53 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
     return active ? active.dataset.tab : "overview";
   }
 
+  const TIME_COMPARE_OPTIONS = [
+    { id: "TIME:FIRST_HALF", label: "[Okres] Pierwsza połowa historii" },
+    { id: "TIME:SECOND_HALF", label: "[Okres] Druga połowa historii" },
+    { id: "TIME:PREV_8W", label: "[Okres] Poprzednie 8 tygodni" },
+    { id: "TIME:RECENT_8W", label: "[Okres] Ostatnie 8 tygodni" },
+    { id: "TIME:PREV_4W", label: "[Okres] Poprzednie 4 tygodnie" },
+    { id: "TIME:RECENT_4W", label: "[Okres] Ostatnie 4 tygodnie" },
+  ];
+
   function initCompareDefaults() {
     const presets = state.index.presets;
     const tplPresets = state.index.templatePresets || [];
     const allNames = state.index.routineList.map((r) => r.name);
 
-    const oldPreset = presets.find((p) => p.id === "PPL") || presets.find((p) => p.id === "D1_D3") || presets[0];
-    const newPreset = presets.find((p) => p.id === "FBW_ALL") || presets.find((p) => p.id === "FBW_AB") || presets[presets.length - 1];
+    const oldPreset = presets.find((p) => p.id === "PPL") || presets.find((p) => p.id === "D1_D3") || presets.find((p) => p.id === "UPPER_LOWER") || null;
+    const newPreset = presets.find((p) => p.id === "FBW_ALL") || presets.find((p) => p.id === "FBW_AB") || presets.find((p) => p.id === "RECENT_ACTIVE") || null;
 
-    state.cmpPresetIdA = oldPreset ? oldPreset.id : "ALL";
-    state.cmpPresetIdB = newPreset ? newPreset.id : "ALL";
-    state.cmpRoutinesA = new Set(oldPreset && oldPreset.names ? oldPreset.names : allNames);
-    state.cmpRoutinesB = new Set(newPreset && newPreset.names ? newPreset.names : allNames);
+    const totalSessions = state.index.sessions.length;
+    const firstTs = totalSessions ? state.index.sessions[0].startSec : 0;
+    const lastTs = state.index.latestGlobalTs || 0;
+    const spanWeeks = firstTs && lastTs > firstTs ? (lastTs - firstTs) / (7 * 86400) : 0;
+
+    if (oldPreset && newPreset && oldPreset.id !== newPreset.id) {
+      state.cmpPresetIdA = oldPreset.id;
+      state.cmpPresetIdB = newPreset.id;
+      state.cmpRoutinesA = new Set(oldPreset.names || allNames);
+      state.cmpRoutinesB = new Set(newPreset.names || allNames);
+    } else if (spanWeeks >= 16) {
+      state.cmpPresetIdA = "TIME:PREV_8W";
+      state.cmpPresetIdB = "TIME:RECENT_8W";
+      state.cmpRoutinesA = new Set(allNames);
+      state.cmpRoutinesB = new Set(allNames);
+    } else {
+      state.cmpPresetIdA = "TIME:FIRST_HALF";
+      state.cmpPresetIdB = "TIME:SECOND_HALF";
+      state.cmpRoutinesA = new Set(allNames);
+      state.cmpRoutinesB = new Set(allNames);
+    }
 
     const selA = $("cmpPresetA");
     const selB = $("cmpPresetB");
     const logOptsHtml = presets.map((p) => `<option value="${esc(p.id)}">${esc(p.label)}</option>`).join("");
+    const timeOptsHtml = `<optgroup label="Porównanie w czasie">${TIME_COMPARE_OPTIONS.map((t) => `<option value="${esc(t.id)}">${esc(t.label)}</option>`).join("")}</optgroup>`;
     const tplOptsHtml = tplPresets.length
       ? `<optgroup label="Szablony z routines (na sucho)">${tplPresets.map((t) => `<option value="TPL:${esc(t.id)}">[Szablon] ${esc(t.label)}</option>`).join("")}</optgroup>`
       : "";
-    const optsHtml = `${logOptsHtml}${tplOptsHtml}<option value="CUSTOM">Własny wybór (logi)</option>`;
+    const optsHtml = `${logOptsHtml}${timeOptsHtml}${tplOptsHtml}<option value="CUSTOM">Własny wybór (logi)</option>`;
 
     selA.innerHTML = optsHtml;
     selB.innerHTML = optsHtml;
@@ -255,14 +299,14 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
     const rSel = !state.selectedRoutines ? rTotal : state.selectedRoutines.size;
     const rCountTxt = !state.selectedRoutines || rSel === rTotal ? "wszystkie" : `${rSel}/${rTotal}`;
     const rBtn = $("toggleRoutinesDrawer");
-    rBtn.textContent = `Wybierz rutyny (${rCountTxt}) ${rOpen ? "▴" : "▾"}`;
+    rBtn.textContent = `Rutyny (${rCountTxt}) ${rOpen ? "▴" : "▾"}`;
     rBtn.setAttribute("aria-expanded", String(rOpen));
     rBtn.classList.toggle("open", rOpen);
 
     const tOpen = !$("tplDrawer").classList.contains("hidden");
     const tSel = state.selectedTemplateIds ? state.selectedTemplateIds.size : 0;
     const tBtn = $("toggleTplDrawer");
-    tBtn.textContent = `Wybierz szablony (${tSel}) ${tOpen ? "▴" : "▾"}`;
+    tBtn.textContent = `Szablony (${tSel}) ${tOpen ? "▴" : "▾"}`;
     tBtn.setAttribute("aria-expanded", String(tOpen));
     tBtn.classList.toggle("open", tOpen);
   }
@@ -452,11 +496,12 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
         : "0 sesji dla wybranego filtra";
     }
 
-    if ($("mobileFilterSummary")) {
-      $("mobileFilterSummary").textContent = $("activeScopeLabel").textContent || "Filtry";
-    }
+    const scopeTxt = $("activeScopeLabel").textContent || "Filtry";
+    document.querySelectorAll(".js-scope-summary-short").forEach((el) => {
+      el.textContent = scopeTxt;
+    });
     if ($("dataScopeNote")) {
-      $("dataScopeNote").textContent = `Aktualnie wybrany filtr: ${$("activeScopeLabel").textContent || "brak"}`;
+      $("dataScopeNote").textContent = `Aktualnie wybrany filtr: ${scopeTxt}`;
     }
 
     renderOverview();
@@ -541,6 +586,32 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
     const qhWarn = rat.quadsHamsRatio > 2.2 ? "tag-stagnacja" : "tag-progres";
     const legWarn = rat.lowerSharePct < 20 ? "tag-stagnacja" : "tag-info";
 
+    const brief = state.scoped.actionBrief;
+    const briefHtml = brief
+      ? `
+        <div class="brief-box">
+          ${brief.pluses.length ? `
+            <div class="brief-section is-pro">
+              <div class="brief-label">Co działa dobrze</div>
+              <ul class="brief-list">${brief.pluses.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+            </div>
+          ` : ""}
+          ${brief.improves.length ? `
+            <div class="brief-section is-improve">
+              <div class="brief-label">Co poprawić</div>
+              <ul class="brief-list">${brief.improves.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+            </div>
+          ` : ""}
+          ${brief.nextSteps.length ? `
+            <div class="brief-section is-step">
+              <div class="brief-label">Następny krok</div>
+              <ul class="brief-list">${brief.nextSteps.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+            </div>
+          ` : ""}
+        </div>
+      `
+      : "";
+
     $("systemVerdictBody").innerHTML = `
       <div class="insight-body" style="color:var(--text);margin-bottom:10px;">${esc(sys.detail)}</div>
       ${sys.mismatch ? `<div class="insight-act" style="color:var(--bad);margin-bottom:10px;"><strong>Niezgodność:</strong> ${esc(sys.mismatch)}</div>` : ""}
@@ -561,71 +632,12 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
           <div class="muted">${m.sessionDensity !== null ? fmtNum(m.sessionDensity) + " s/h" : `Śr. ${fmtNum(m.avgWorkingSets)} s/sesję`}</div>
         </div>
       </div>
+      ${briefHtml}
     `;
 
-    // 10 Movement Patterns Table + Concise Action Hints
+    // 10 Movement Patterns Table + Dynamic Data-Driven Action Hints
     const paList = state.scoped.patternAudit;
-    const byPid = new Map(paList.map((p) => [p.patternId, p]));
-    const patternHints = [];
-
-    const horizPush = byPid.get("horizontal_push");
-    const vertPush = byPid.get("vertical_push");
-    const horizPull = byPid.get("horizontal_pull");
-    const vertPull = byPid.get("vertical_pull");
-    const kneeDom = byPid.get("knee_dominant");
-    const hipHinge = byPid.get("hip_hinge");
-    const hypIso = byPid.get("hypertrophy_isolation");
-    const unilat = byPid.get("unilateral");
-
-    if (m.avgWorkingSets > 26 || (hypIso && hypIso.perWeek > 18)) {
-      const isoSharePct = m.totalSets > 0 && hypIso ? Math.round((hypIso.totalSets / m.totalSets) * 100) : 0;
-      patternHints.push({
-        cls: "is-warn",
-        title: `Za długie sesje (${fmtNum(m.avgWorkingSets)} s/sesję · ${hypIso ? `${isoSharePct}% izolacji` : "dużo"})`,
-        text: `Zetnij izolacje ramion/klatki do 2–3 serii lub połącz je w superserie.${unilat && unilat.perWeek >= 6 ? ` Sprawdź ćwiczenia L/P (${fmtNum(unilat.perWeek)} s/t), żeby nie dublować serii.` : ""}`,
-      });
-    }
-    if (kneeDom && (kneeDom.zone === "Niska" || kneeDom.zone === "Brak")) {
-      patternHints.push({
-        cls: "is-warn",
-        title: `Noga — kolano (${fmtNum(kneeDom.perWeek)} s/t · ${fmtNum(kneeDom.freqPerWeek)}×)`,
-        text: "Dorzuć 2–3 serie wypychania (Leg Press / Hack Squat / Bułgary) w drugim dniu tygodnia.",
-      });
-    }
-    if (hipHinge && (hipHinge.zone === "Niska" || hipHinge.zone === "Brak")) {
-      patternHints.push({
-        cls: "is-warn",
-        title: `Noga — biodro (${fmtNum(hipHinge.perWeek)} s/t · ${fmtNum(hipHinge.freqPerWeek)}×)`,
-        text: "Podbij RDL / Hip Thrust do min. 4 serii/tydz.",
-      });
-    }
-    if (vertPull && (vertPull.zone === "Niska" || vertPull.zone === "Brak")) {
-      const totalBack = (horizPull ? horizPull.perWeek : 0) + vertPull.perWeek;
-      patternHints.push({
-        cls: totalBack >= 8 ? "is-info" : "is-warn",
-        title: `Przyciąganie pionowe (${fmtNum(vertPull.perWeek)} s/t)`,
-        text: totalBack >= 8
-          ? `Z wiosłowaniem plecy mają ${fmtNum(totalBack)} s/t — podbij podciąganie o 1–2 s lub zostaw.`
-          : "Dorzuć 2–3 serie podciągania lub ściągania drążka.",
-      });
-    }
-    if (vertPush && (vertPush.zone === "Niska" || vertPush.zone === "Brak")) {
-      const hPushVal = horizPush ? horizPush.perWeek : 0;
-      patternHints.push({
-        cls: hPushVal >= 5 ? "is-info" : "is-warn",
-        title: `Wypychanie pionowe (${fmtNum(vertPush.perWeek)} s/t)`,
-        text: hPushVal >= 5
-          ? `Przy ${fmtNum(hPushVal)} s/t wyciskania na klatkę przedni bark już pracuje — nie trzeba dokładać.`
-          : "Dodaj 3–4 serie OHP nad głowę w jednym z dni.",
-      });
-    }
-    if ((horizPush && (horizPush.zone === "Niska" || horizPush.zone === "Brak")) || (horizPull && (horizPull.zone === "Niska" || horizPull.zone === "Brak"))) {
-      patternHints.push({
-        cls: "is-warn",
-        title: "Mało wzorców poziomych",
-        text: "Celuj w min. 4–6 serii/tydz. na wyciskanie i wiosłowanie.",
-      });
-    }
+    const patternHints = state.scoped.patternHints || [];
 
     $("patternAuditWrap").innerHTML = `
       <div class="muted" style="margin-bottom:8px;">
@@ -775,8 +787,8 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
           row.addEventListener("click", () => {
             state.selectedEid = row.dataset.eid;
             state.mobileDetailOpen = true;
-            activateTab("exercises");
             renderExercises();
+            activateTab("exercises", true);
           });
         });
 
@@ -845,6 +857,17 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
       if (z.startsWith("Powyżej MRV")) return "> MRV";
       return z;
     };
+    const volSubEl = $("volumeSubNote");
+    if (volSubEl) {
+      const hm = state.scoped.engineMetrics && state.scoped.engineMetrics.hygiene_and_intensity_metrics;
+      const hiddenW = hm ? hm.suspect_hidden_warmup_sets_count : 0;
+      if (m.isTemplateDryRun && m.rotationSummary) {
+        volSubEl.textContent = `Symulacja dla ${m.rotationSummary.daysPerWeek}×/tydz. bez przerw · Kreska = MEV · Zielone = MAV · Koniec = MRV`;
+      } else {
+        volSubEl.textContent = `Realne ${fmtNum(m.freqPerWeek)}×/tydz. (${m.sessionCount} sesji ÷ ${fmtNum(m.spanWeeks)} tyg.${hiddenW ? ` · -${hiddenW} ukrytych rozgrz.` : ""}) · Kreska = MEV · Zielone = MAV`;
+      }
+    }
+
     const volRows = state.scoped.volume.filter((v) => v.totalSets > 0 || v.mv > 0);
     $("volumeWrap").innerHTML = volRows.map((v) => {
       const scaleMax = Math.max(v.mrv || 20, v.perWeek, 1);
@@ -1107,7 +1130,7 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
         state.selectedEid = card.dataset.eid;
         state.mobileDetailOpen = true;
         renderExercises();
-        if (window.innerWidth <= 899) window.scrollTo({ top: 0, behavior: "smooth" });
+        if (window.innerWidth <= 899) scrollToSectionTop("exercises");
       });
     });
 
@@ -1267,7 +1290,11 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
       }
     }
     const setObj = side === "A" ? state.cmpRoutinesA : state.cmpRoutinesB;
-    return { routineNames: Array.from(setObj) };
+    const opts = { routineNames: setObj && setObj.size ? Array.from(setObj) : null };
+    if (pid && pid.startsWith("TIME:")) {
+      opts.timePreset = pid.slice(5);
+    }
+    return opts;
   }
 
   function renderCompare() {
@@ -1359,7 +1386,13 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
         : "";
       return;
     }
-    wrap.innerHTML = state.index.routineList.map((r) => `
+    const timeOpt = presetId && presetId.startsWith("TIME:")
+      ? TIME_COMPARE_OPTIONS.find((t) => t.id === presetId)
+      : null;
+    const timeNote = timeOpt
+      ? `<div class="muted" style="width:100%;margin-bottom:4px;">Przedział: <strong>${esc(timeOpt.label)}</strong> (dla zaznaczonych rutyn):</div>`
+      : "";
+    wrap.innerHTML = timeNote + state.index.routineList.map((r) => `
       <label class="r-check" style="padding:3px 7px;font-size:11.5px;">
         <input type="checkbox" data-side="${side}" data-rname="${esc(r.name)}" ${setObj.has(r.name) ? "checked" : ""} />
         <span>${esc(r.name)}</span>
@@ -1370,9 +1403,11 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
       cb.addEventListener("change", () => {
         if (cb.checked) setObj.add(cb.dataset.rname);
         else setObj.delete(cb.dataset.rname);
-        if (side === "A") state.cmpPresetIdA = "CUSTOM";
-        else state.cmpPresetIdB = "CUSTOM";
-        $(`cmpPreset${side}`).value = "CUSTOM";
+        if (!presetId || !presetId.startsWith("TIME:")) {
+          if (side === "A") state.cmpPresetIdA = "CUSTOM";
+          else state.cmpPresetIdB = "CUSTOM";
+          $(`cmpPreset${side}`).value = "CUSTOM";
+        }
         renderCompare();
       });
     });
@@ -1535,14 +1570,19 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
     document.querySelectorAll(".nav-tab, .m-nav-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         activateTab(btn.dataset.tab, true);
-        window.scrollTo({ top: 0 });
       });
     });
 
-    if ($("toggleMobileFiltersBtn")) {
-      $("toggleMobileFiltersBtn").addEventListener("click", () => {
-        state.mobileFiltersOpen = !state.mobileFiltersOpen;
-        updateMobileFilterToggle();
+    document.querySelectorAll(".js-scroll-filters-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    });
+
+    if ($("toggleManualDatesBtn")) {
+      $("toggleManualDatesBtn").addEventListener("click", () => {
+        state.mobileDatesOpen = !state.mobileDatesOpen;
+        updateManualDateToggle();
       });
     }
 

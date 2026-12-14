@@ -559,6 +559,20 @@
         "sfr_1_to_5": 5,
         "resistance_profile_family": "scapular_elevation",
         "example_exercises": ["Dumbbell Shrug", "Barbell Shrug", "Farmer Walk"]
+      },
+      {
+        "category_id": "glute_leg_accessory_isolation",
+        "name_pl": "Izolacje bioder i przywodzicieli (Adduction / Abduction / Kickback)",
+        "primary_pattern_id": "hypertrophy_isolation",
+        "auxiliary_pattern_ids": [],
+        "is_compound": false,
+        "push_pull_direction": "neutral",
+        "direct_muscles_1_0": ["glutes"],
+        "synergist_muscles_0_5": [],
+        "axial_fatigue_1_to_5": 1,
+        "sfr_1_to_5": 5,
+        "resistance_profile_family": "hip_accessory_iso",
+        "example_exercises": ["Hip Adduction (Machine)", "Hip Abduction (Machine)", "Cable Glute Kickback"]
       }
     ]
   }

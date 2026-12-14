@@ -77,7 +77,7 @@
       "suppresses_rules": [],
       "suppression_scope": "same_muscle",
       "physiology_basis": "Strefa między MV a MEV wystarcza do utrzymania wypracowanej masy (np. na redukcji), lecz u większości osób nie generuje hipertrofii.",
-      "message_template": "Partia {{muscle_group}} znajduje się w strefie podtrzymania: {{weekly_sets_fractional}} serii frakc./tydz. (MEV = {{mev_sets}}, brak wyraźnego wzrostu e1RM).",
+      "message_template": "Partia {{muscle_group}} znajduje się w strefie podtrzymania: {{weekly_sets_fractional}} serii frakc./tydz. (MEV = {{mev_sets}}, brak wyraźnego wzrostu e1RM){{volume_shortfall_reason}}.",
       "actionable_fix": "Jeśli {{muscle_group}} jest Twoim priorytetem hipertroficznym, podnieś objętość do minimum {{mev_sets}}–{{mav_sets_min}} serii frakcyjnych tygodniowo."
     },
     {
@@ -118,7 +118,7 @@
       "suppresses_rules": [],
       "suppression_scope": "same_muscle",
       "physiology_basis": "Powyżej 8–10 serii na jedną grupę mięśniową podczas jednej sesji rekrutacja włókien drastycznie spada, a rośnie jedynie uszkodzenie mięśni i objętość śmieciowa.",
-      "message_template": "Objętość śmieciowa w jednej sesji dla {{muscle_group}}: aż {{max_direct_sets_per_session}} bezpośrednich serii (limit produktywny = {{max_effective_sets_per_session}} serii/sesję).",
+      "message_template": "Objętość śmieciowa w jednej sesji dla {{muscle_group}}: aż {{max_direct_sets_per_session}} bezpośrednich serii (limit produktywny = {{max_effective_sets_per_session}} serii/sesję){{session_junk_example}}.",
       "actionable_fix": "Przenieś nadmiarowe serie powyżej {{max_effective_sets_per_session}} z tego dnia na drugą jednostkę treningową w tygodniu zamiast dokładać na jednej sesji."
     },
     {
@@ -326,8 +326,8 @@
       "suppresses_rules": ["POS_CLEAN_AXIAL_FATIGUE_SFR_DESIGN"],
       "suppression_scope": "global",
       "physiology_basis": "Wstępne zmęczenie mięśni stabilizujących tułów (core) lub małych izolacji przed złożonymi bojami wielostawowymi obniża produkcję siły i stabilność kręgosłupa pod dużym ciężarem.",
-      "message_template": "Błędna kolejność ćwiczeń w {{bad_exercise_order_sessions_count}} sesjach (izolacje lub męczący core wykonywane przed bojem złożonym).",
-      "actionable_fix": "Przenieś wszystkie ruchy wielostawowe (przysiady, ciągi, wyciskania, wiosłowania) na pierwszą połowę sesji, a izolacje i brzuch ustaw na sam koniec."
+      "message_template": "Błędna kolejność ćwiczeń w {{bad_exercise_order_sessions_count}} sesjach: {{bad_order_examples}}.",
+      "actionable_fix": "{{bad_order_fix_hint}}"
     },
     {
       "rule_id": "BIO_DUPLICATE_RESISTANCE_PROFILE",
@@ -345,8 +345,8 @@
       "suppresses_rules": [],
       "suppression_scope": "global",
       "physiology_basis": "Wykonywanie w tym samym dniu dwóch ćwiczeń o identycznym profilu oporu i długości mięśnia w szczycie napięcia powiela zmęczenie w tym samym zakresie ruchu zamiast stymulować inne włókna.",
-      "message_template": "Dublowanie identycznego profilu oporu wykryto w {{duplicate_resistance_profile_sessions_count}} sesjach (np. dwa warianty o bardzo podobnym torze ruchu w jednym dniu).",
-      "actionable_fix": "Zróżnicuj kąty pracy w ramach sesji (np. wyciskanie płaskie + rozpiętki lub skos dodatni) albo rozdziel warianty między sesje A i B."
+      "message_template": "Dublowanie tego samego profilu oporu w {{duplicate_resistance_profile_sessions_count}} sesjach ({{duplicate_profile_examples}}).",
+      "actionable_fix": "Rozdziel zdublowane warianty między osobne dni (np. sesja A vs B) albo zostaw tylko jeden wariant w dniu i uzupełnij innym kątem pracy."
     },
     {
       "rule_id": "PROG_SUPER_PROGRESS_E1RM",
@@ -525,8 +525,8 @@
       "suppresses_rules": ["POS_CLEAN_AXIAL_FATIGUE_SFR_DESIGN"],
       "suppression_scope": "global",
       "physiology_basis": "Łączenie w jednej jednostce wielu ćwiczeń o koszcie osiowym 4–5 (np. wolny przysiad + RDL/martwy ciąg + wolne wiosło sztangą) gwałtownie obniża stosunek bodźca do zmęczenia (SFR) oraz sztywność lędźwi.",
-      "message_template": "Wysokie obciążenie osiowe w jednej sesji (indeks maks. = {{session_axial_fatigue_load_max}}, do {{high_axial_lifts_in_session_max}} ciężkich bojów osiowych naraz).",
-      "actionable_fix": "Rozdziel ciężki przysiad i RDL/martwy ciąg na osobne dni rotacji (np. A vs B) i zamień wolne wiosło sztangą na Chest-Supported Row."
+      "message_template": "Wysokie obciążenie osiowe w jednej sesji (indeks maks. = {{session_axial_fatigue_load_max}}, do {{high_axial_lifts_in_session_max}} ciężkich bojów osiowych naraz{{high_axial_peak_example}}).",
+      "actionable_fix": "{{axial_swap_suggestion}}"
     },
     {
       "rule_id": "FAT_INSUFFICIENT_MUSCLE_RECOVERY_LT36H",
@@ -544,7 +544,7 @@
       "suppresses_rules": ["POS_SPLIT_FREQUENCY_SYNERGY"],
       "suppression_scope": "global",
       "physiology_basis": "Okno syntezy białek mięśniowych oraz naprawa mikrouszkodzeń i resynteza glikogenu po ciężkiej stymulacji wymagają minimum 36–48 godzin przed kolejnym bezpośrednim bodźcem.",
-      "message_template": "Zbyt krótka regeneracja tej samej partii (<36h): wykryto {{same_muscle_lt_36h_violations}} powtórzeń tej samej grupy mięśniowej dzień po dniu (min. przerwa = {{same_muscle_min_recovery_hours}}h).",
+      "message_template": "Zbyt krótka regeneracja tej samej partii (<36h): wykryto {{same_muscle_lt_36h_violations}} nakładek dzień po dniu (min. przerwa = {{same_muscle_min_recovery_hours}}h{{lt36h_overlap_example}}).",
       "actionable_fix": "Zapewnij minimum 1 pełny dzień przerwy między sesjami angażującymi te same partie albo rozdziel ciało na Górę i Dół przy 4 treningach/tydz."
     },
     {
@@ -564,7 +564,7 @@
       "suppresses_rules": ["POS_SPLIT_FREQUENCY_SYNERGY"],
       "suppression_scope": "global",
       "physiology_basis": "W systemach FBW i Push/Pull z wplecionymi nogami powtarzające się odstępy poniżej 48 godzin kumulują zmęczenie prostowników i stawów przy kolejnych sesjach.",
-      "message_template": "Powtarzające się skrócone okna regeneracji <48h dla tych samych partii w systemie {{detected_system_name}} ({{same_muscle_lt_48h_violations}} razy).",
+      "message_template": "Powtarzające się skrócone okna regeneracji <48h dla tych samych partii w systemie {{detected_system_name}} ({{same_muscle_lt_48h_violations}} razy{{lt48h_overlap_example}}).",
       "actionable_fix": "Utrzymuj stały układ dni nienastępujących po sobie (np. Poniedziałek / Czwartek lub Poniedziałek / Środa / Piątek)."
     },
     {
@@ -934,8 +934,8 @@
       "suppresses_rules": [],
       "suppression_scope": "global",
       "physiology_basis": "Sesje przekraczające 25–30 serii roboczych lub 100–105 minut powodują gwałtowny wzrost zmęczenia centralnego, spadek napięcia mechanicznego w końcówce i wydłużenie kortyzolowej odpowiedzi stresowej.",
-      "message_template": "Sesje przeładowane objętościowo lub czasowo: mediana {{median_session_duration_min}} min, średnio {{avg_working_sets_per_session}} serii roboczych/sesję.",
-      "actionable_fix": "Ogranicz liczbę serii roboczych na sesję do 16–24 (6–8 stacji) albo połącz izolacje antagonistów w superserie (np. biceps + triceps / tył barku + łydki)."
+      "message_template": "Sesje przeładowane objętościowo lub czasowo: mediana {{median_session_duration_min}} min, średnio {{avg_working_sets_per_session}} serii roboczych/sesję{{long_session_drivers}}.",
+      "actionable_fix": "{{long_session_fix_hint}}"
     },
     {
       "rule_id": "SPLIT_LOW_DENSITY_JUNK_TIME",
@@ -1129,7 +1129,7 @@
       "suppresses_rules": ["VOL_SESSION_JUNK_VOLUME", "VOL_WEEKLY_ABOVE_MRV_OVERREACHING"],
       "suppression_scope": "global",
       "physiology_basis": "Zapisanie osobno serii dla lewej i prawej kończyny (L/P) w Strive podwaja formalną liczbę serii przy tej samej rzeczywistej objętości na jedną stronę ciała.",
-      "message_template": "Wykryto {{unilateral_double_logged_candidates_count}} ćwiczeń jednostronnych z podejrzeniem podwójnego zapisu serii L/P (parzysta liczba >= 6 serii na sesję lub flaga count_double_volume).",
+      "message_template": "Wykryto {{unilateral_double_logged_candidates_count}} sesji ćwiczeń jednostronnych z podejrzeniem podwójnego zapisu serii L/P{{unilateral_examples}}.",
       "actionable_fix": "Ujednolić zapis w Strive tak, aby 1 zapisana seria w ćwiczeniu jednostronnym oznaczała serię dla obu kończyn (L+P), unikając fałszywego alarmu junk volume."
     },
     {
