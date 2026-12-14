@@ -175,23 +175,56 @@
   }
 
   function resolveCategoryId(exObj, name, bpTokens, pat, isUnilateral) {
-    if (bpTokens.some((b) => ["abs", "core", "obliques"].includes(b)) || /(crunch|leg raise|allah|modlitw|brzuch|brzuszk|plank|deska|ab wheel|pallof|woodchop|russian twist|spięcia brzucha|scyzoryk|hollow|hanging knee)/i.test(name)) {
+    // 1. Unambiguous isolation / core / calf patterns by exercise NAME first (never raw multi-muscle bpTokens here,
+    //    so compounds like "T-bar row" or "Bench Press" aren't hijacked by secondary/tag tokens like "biceps" or "triceps")
+    if (/(crunch|leg raise|allah|modlitw|brzuch|brzuszk|plank|deska|ab wheel|pallof|woodchop|russian twist|spięcia brzucha|scyzoryk|hollow|hanging knee|dragon flag)/i.test(name)) {
       return { categoryId: "core_anti_rotation", profileSubtype: "trunk_stability" };
     }
-    if (bpTokens.includes("calves") || /(calf|łydk|wspięc.*palc|donkey calf|soleus)/i.test(name)) {
+    if (/(calf|łydk|wspięc.*palc|donkey calf|soleus)/i.test(name) || bpTokens.includes("calves")) {
       return { categoryId: "calves_isolation", profileSubtype: "ankle_plantarflexion" };
     }
-    // Lower-body isolations and machines before general pressing (prevents "wyciskanie na suwnicy" hitting chest)
     if (/(leg extension|prostowanie nóg|prostowanie podudzi)/i.test(name)) {
       return { categoryId: "quad_isolation", profileSubtype: "knee_extension_iso" };
     }
-    if (/(leg curl|hamstring\s*curl|uginanie\s*nóg|uginanie\s*podudzi|nordic|dwugłow)/i.test(name) || (bpTokens.includes("hamstrings") && /(curl|uginan)/i.test(name))) {
+    if (/(leg curl|hamstring\s*curl|uginan.*(nóg|podudzi|kolan|dwugłow)|nordic)/i.test(name)) {
       return { categoryId: "hamstring_isolation", profileSubtype: "knee_flexion_iso" };
     }
     if (/(hip\s*adduct|hip\s*abduct|adduction|abduction|przywodz|odwodz|glute kickback|kickback.*pośl)/i.test(name)) {
       return { categoryId: "glute_leg_accessory_isolation", profileSubtype: /(abduct|odwodz)/i.test(name) ? "hip_abduction" : "hip_adduction_or_kickback" };
     }
-    if (bpTokens.includes("quads") || pat === "squat" || pat === "lungeSingleLeg" || /(squat|przysiad|leg press|suwnic|wypychanie.*nóg|wycisk.*nóg|wycisk.*suwn|lunge|wykrok|hack squat|pendulum|split squat|bułgar|v-squat|sissy)/i.test(name)) {
+    if (/(rear delt|face pull|facepull|reverse fly|reverse pec|odwrotne rozpi|tył bark|rotator|external rotation|cuban)/i.test(name)) {
+      return { categoryId: "rear_delt_rotator_isolation", profileSubtype: "rear_delt_external_rotation" };
+    }
+    if (/(lateral raise|wznosy bokiem|wznos.*bok|upright row|podciąganie sztangi wzdłuż)/i.test(name)) {
+      return { categoryId: "side_delt_isolation", profileSubtype: "side_delt_abduction" };
+    }
+    if (/(chest fly|pec deck|crossover|butterfly|rozpięt|krzyżowan.*lin)/i.test(name) || (bpTokens.includes("chest") && /\bfly\b/i.test(name))) {
+      return { categoryId: "chest_isolation_fly", profileSubtype: "chest_fly" };
+    }
+    if (/(francusk|skullcrusher|tricep|pushdown|push\s*down|prostowan.*ram|prostowan.*wyciąg|lin.*tricep|kickback.*tricep)/i.test(name)) {
+      return { categoryId: "triceps_isolation", profileSubtype: "elbow_extension" };
+    }
+    if (/(shrug|szrugs|kaptur|farmer|wrist curl|nadgarst|przedram)/i.test(name)) {
+      return { categoryId: "traps_forearm_isolation", profileSubtype: "scapular_elevation" };
+    }
+    if (/(bicep|curl|uginan.*(ram|sztang|hant|modlit|wyc)|modlitewnik|młotk|hammer\s*curl|preacher|bayesian|spider)/i.test(name) && !/(jefferson)/i.test(name)) {
+      return { categoryId: "biceps_isolation", profileSubtype: "elbow_flexion" };
+    }
+
+    // 2. Primary compound movement patterns (movement_pattern + exercise name + primary muscle tokens)
+    if (pat === "verticalPull" || /(pull up|chin up|pulldown|podciągan|ściąganie\s*(drążk|wyciągu górn|z góry|pionow)|pullover|narciarz)/i.test(name)) {
+      return { categoryId: "vertical_pull_compound", profileSubtype: /(pullover|narciarz)/i.test(name) ? "vertical_pull_straight_arm" : "vertical_pull" };
+    }
+    if (pat === "horizontalPull" || /(\brow\b|\brows\b|wiosł|t-bar|t bar|pendlay|yates|meadows|seal row)/i.test(name) || ((bpTokens.includes("lats") || bpTokens.includes("upperback")) && pat !== "verticalPull")) {
+      if (/(chest supported|podparciem|cable|wyciąg|seated|maszyn|machine|one arm|single arm|jednorącz|meadows|inverted|seal row)/i.test(name)) {
+        return { categoryId: "horizontal_row_supported", profileSubtype: "horizontal_pull_supported" };
+      }
+      if (/(bent over|pendlay|barbell|sztang|t-bar|t bar|yates)/i.test(name)) {
+        return { categoryId: "horizontal_row_axial", profileSubtype: "horizontal_pull_axial" };
+      }
+      return { categoryId: "horizontal_row_supported", profileSubtype: "horizontal_pull_supported" };
+    }
+    if (pat === "squat" || pat === "lungeSingleLeg" || /(squat|przysiad|leg press|suwnic|wypychanie.*nóg|wycisk.*nóg|wycisk.*suwn|lunge|wykrok|hack squat|pendulum|split squat|bułgar|v-squat|sissy)/i.test(name) || bpTokens.includes("quads")) {
       if (pat === "lungeSingleLeg" || isUnilateral) {
         return { categoryId: "knee_dominant_unilateral", profileSubtype: "single_leg_squat" };
       }
@@ -200,32 +233,16 @@
       }
       return { categoryId: "knee_dominant_axial", profileSubtype: /(front squat|przedni)/i.test(name) ? "squat_front" : "squat_back" };
     }
-    if (/(hip thrust|glute bridge|mostek.*biodr|back extension|wyprosty tułowia|hyperextension|ławka rzymska|45.?deg|reverse hyper)/i.test(name) || (bpTokens.includes("glutes") && !bpTokens.includes("hamstrings") && pat !== "hinge")) {
+    if (/(hip thrust|glute bridge|mostek.*biodr|back extension|wyprosty tułowia|hyperextension|ławka rzymska|45.?deg|reverse hyper)/i.test(name)) {
       return { categoryId: "glute_dominant_hip_extension", profileSubtype: "hip_extension_supported" };
     }
-    if (bpTokens.includes("hamstrings") || pat === "hinge" || /(deadlift|romanian|rdl|martwy|rumuńsk|good morning|dzień dobry|stiff leg|sldl|pull.?through)/i.test(name)) {
+    if (pat === "hinge" || /(deadlift|romanian|rdl|martwy|rumuńsk|good morning|dzień dobry|stiff leg|sldl|pull.?through|jefferson)/i.test(name) || bpTokens.includes("hamstrings")) {
       return { categoryId: "hip_hinge_axial", profileSubtype: /(romanian|rdl|rumuńsk|stiff)/i.test(name) ? "hinge_rdl" : "hinge_deadlift" };
     }
-    if (bpTokens.includes("lowerback")) {
-      return { categoryId: "glute_dominant_hip_extension", profileSubtype: "hip_extension_supported" };
-    }
-    // Triceps / biceps / traps before chest/shoulder pressing ("wyciskanie francuskie" has "wycisk")
-    if (bpTokens.includes("triceps") || /(tricep|pushdown|francusk|skullcrusher|prostowan.*ram|prostowan.*wyciąg|lin.*tricep|kickback.*tricep)/i.test(name)) {
-      return { categoryId: "triceps_isolation", profileSubtype: "elbow_extension" };
-    }
-    if (bpTokens.includes("biceps") || /(curl|uginan.*ram|modlitewnik|młotk|hammer|preacher|bayesian|spider)/i.test(name)) {
-      return { categoryId: "biceps_isolation", profileSubtype: "elbow_flexion" };
-    }
-    if (bpTokens.includes("traps") || bpTokens.includes("forearms") || /(shrug|szrugs|kaptur|farmer|wrist curl|nadgarst|przedram)/i.test(name)) {
-      return { categoryId: "traps_forearm_isolation", profileSubtype: "scapular_elevation" };
-    }
-    if ((bpTokens.includes("chest") || pat === "horizontalPush") && /(fly|rozpi|pec deck|crossover|butterfly|krzyżowan.*lin)/i.test(name)) {
-      return { categoryId: "chest_isolation_fly", profileSubtype: "chest_fly" };
-    }
-    if ((bpTokens.includes("frontdelts") || pat === "verticalPush" || /(overhead press|ohp|military|żołniers|shoulder press|wycisk.*nad głow|wycisk.*bark|arnold press|pike push|landmine press)/i.test(name)) && !/(lateral raise|front raise|rear delt|face pull|wznos)/i.test(name)) {
+    if (pat === "verticalPush" || (/(overhead press|ohp|military|żołniers|shoulder press|wycisk.*nad głow|wycisk.*bark|arnold press|pike push|landmine press)/i.test(name) && !/(lateral raise|front raise|rear delt|face pull|wznos)/i.test(name))) {
       return { categoryId: "vertical_press_compound", profileSubtype: "vertical_press" };
     }
-    if (bpTokens.includes("chest") || (pat === "horizontalPush" && !bpTokens.includes("frontdelts")) || /(bench press|chest press|dip|poręcz|wycisk.*ławk|wycisk.*klat|wycisk.*sztang.*leż|wycisk.*hantl.*leż|wycisk.*skos|push up|pompki)/i.test(name)) {
+    if (pat === "horizontalPush" || /(bench press|chest press|\bdip\b|\bdips\b|poręcz|wycisk.*ławk|wycisk.*klat|wycisk.*sztang.*leż|wycisk.*hantl.*leż|wycisk.*skos|push up|pompki)/i.test(name) || bpTokens.includes("chest")) {
       const profileSubtype = /(incline|skos dodatni|skośn)/i.test(name)
         ? "horizontal_press_incline"
         : /(decline|dip|poręcz)/i.test(name)
@@ -233,23 +250,28 @@
           : "horizontal_press_flat";
       return { categoryId: "horizontal_press_compound", profileSubtype };
     }
-    if (bpTokens.includes("sidedelts") || /(lateral raise|wznosy bokiem|wznos.*bok|upright row|podciąganie sztangi wzdłuż)/i.test(name)) {
+
+    // 3. Body-part token fallbacks for custom/unusual exercise names that had no clear name or movement_pattern match
+    if (bpTokens.includes("sidedelts")) {
       return { categoryId: "side_delt_isolation", profileSubtype: "side_delt_abduction" };
     }
-    if (bpTokens.includes("reardelts") || /(rear delt|face pull|facepull|reverse fly|reverse pec|odwrotne rozpi|tył bark|rotator|external rotation|cuban)/i.test(name)) {
+    if (bpTokens.includes("reardelts")) {
       return { categoryId: "rear_delt_rotator_isolation", profileSubtype: "rear_delt_external_rotation" };
     }
-    if (pat === "verticalPull" || /(pull up|chin up|pulldown|podciągan|ściąganie\s*(drążk|wyciągu górn|z góry|pionow)|pullover|narciarz)/i.test(name)) {
-      return { categoryId: "vertical_pull_compound", profileSubtype: /(pullover|narciarz)/i.test(name) ? "vertical_pull_straight_arm" : "vertical_pull" };
+    if (bpTokens.includes("glutes") || bpTokens.includes("lowerback")) {
+      return { categoryId: "glute_dominant_hip_extension", profileSubtype: "hip_extension_supported" };
     }
-    if (pat === "horizontalPull" || /(row|wiosł|inverted row)/i.test(name) || (bpTokens.includes("lats") && pat !== "verticalPull") || (bpTokens.includes("upperback") && !/(shrug|face pull|rear delt)/i.test(name))) {
-      if (/(chest supported|podparciem|cable|wyciąg|seated|maszyn|machine|one arm|single arm|jednorącz|meadows|inverted|seal row)/i.test(name)) {
-        return { categoryId: "horizontal_row_supported", profileSubtype: "horizontal_pull_supported" };
-      }
-      if (/(bent over|pendlay|barbell|sztang|t-bar|t bar|yates)/i.test(name)) {
-        return { categoryId: "horizontal_row_axial", profileSubtype: "horizontal_pull_axial" };
-      }
-      return { categoryId: "horizontal_row_supported", profileSubtype: "horizontal_pull_supported" };
+    if (bpTokens.some((b) => ["abs", "core", "obliques"].includes(b))) {
+      return { categoryId: "core_anti_rotation", profileSubtype: "trunk_stability" };
+    }
+    if (bpTokens.includes("traps") || bpTokens.includes("forearms")) {
+      return { categoryId: "traps_forearm_isolation", profileSubtype: "scapular_elevation" };
+    }
+    if (bpTokens.includes("biceps")) {
+      return { categoryId: "biceps_isolation", profileSubtype: "elbow_flexion" };
+    }
+    if (bpTokens.includes("triceps")) {
+      return { categoryId: "triceps_isolation", profileSubtype: "elbow_extension" };
     }
     if (bpTokens.includes("frontdelts") || bpTokens.includes("shoulders")) {
       return /(front raise|wznosy przodem)/i.test(name)
