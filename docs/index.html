@@ -75,21 +75,14 @@
     <div class="filter-bar-inner">
       <div class="mode-switch-row">
         <div class="mode-switch-wrap">
-          <span class="filter-group-label desktop-only-label">Tryb analizy</span>
           <div class="mode-tabs" id="scopeModeTabs" role="tablist" aria-label="Tryb źródła analizy">
             <button type="button" class="mode-tab active" data-mode="logs" role="tab" aria-selected="true" title="Analizuj wykonane treningi zapisane w historii">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
-              <span class="mode-tab-text">
-                <span class="mode-tab-main">Przebyte treningi</span>
-                <span class="mode-tab-sub">Z logów</span>
-              </span>
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+              <span class="mode-tab-main">Przebyte treningi</span>
             </button>
-            <button type="button" class="mode-tab" data-mode="templates" role="tab" aria-selected="false" title="Sprawdź architekturę zapisanych szablonów (routines) zanim zaczniesz nimi trenować">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-              <span class="mode-tab-text">
-                <span class="mode-tab-main">Szablony planów</span>
-                <span class="mode-tab-sub">Na sucho</span>
-              </span>
+            <button type="button" class="mode-tab" data-mode="templates" role="tab" aria-selected="false" title="Sprawdź architekturę zapisanych szablonów (routines) na sucho">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+              <span class="mode-tab-main">Szablony planów</span>
             </button>
           </div>
         </div>
@@ -117,7 +110,7 @@
             </div>
           </div>
           <div class="filter-drawer-btns">
-            <button id="toggleManualDatesBtn" type="button" class="btn btn-drawer mobile-only-drawer-btn" aria-expanded="false">Daty ▾</button>
+            <button id="toggleManualDatesBtn" type="button" class="btn btn-drawer" aria-expanded="false">Daty ▾</button>
             <button id="toggleRoutinesDrawer" type="button" class="btn btn-drawer" aria-expanded="false">Rutyny ▾</button>
           </div>
         </div>

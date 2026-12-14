@@ -42,6 +42,7 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
     showAllFlagsMobile: false,
     showAllChangesMobile: false,
     showAllMonthlyMobile: false,
+    showAuxPatterns: false,
     mobileDatesOpen: false,
     cmpPresetIdA: "ALL",
     cmpPresetIdB: "ALL",
@@ -68,7 +69,10 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
     if (val === "PROGRES" || val === "SUPER_PROGRES" || val === "Optymalna" || val === "Optymalna (MAV)" || val === "Górne MAV" || val === "good") {
       return "tag-progres";
     }
-    if (val === "STAGNACJA" || val === "Niska" || val === "Umiarkowana (MEV)" || val === "Wysoka" || val === "warning" || String(val).startsWith("Podtrzymanie")) {
+    if (val === "Umiarkowana (MEV)") {
+      return "tag-mev";
+    }
+    if (val === "STAGNACJA" || val === "Niska" || val === "Wysoka" || val === "warning" || String(val).startsWith("Podtrzymanie")) {
       return "tag-stagnacja";
     }
     if (val === "REGRES" || val === "REGRES_PRZEMECZENIE" || val === "Brak" || val === "critical" || String(val).startsWith("Poniżej MV") || String(val).startsWith("Powyżej MRV")) {
@@ -214,6 +218,7 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
     state.showAllFlagsMobile = false;
     state.showAllChangesMobile = false;
     state.showAllMonthlyMobile = false;
+    state.showAuxPatterns = false;
     state.mobileDatesOpen = false;
     state.llmMarkdown = "";
     $("aiPreviewBox").value = "";
@@ -593,27 +598,14 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
     const legWarn = rat.lowerSharePct < 20 ? "tag-stagnacja" : "tag-info";
 
     const brief = state.scoped.actionBrief;
+    const topIssue = (state.scoped.edgeFlags || []).find((f) => f.type === "CON" || f.type === "WARNING");
     const briefHtml = brief
       ? `
         <div class="brief-box">
-          ${brief.pluses.length ? `
-            <div class="brief-section is-pro">
-              <div class="brief-label">Co działa dobrze</div>
-              <ul class="brief-list">${brief.pluses.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
-            </div>
-          ` : ""}
-          ${brief.improves.length ? `
-            <div class="brief-section is-improve">
-              <div class="brief-label">Co poprawić</div>
-              <ul class="brief-list">${brief.improves.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
-            </div>
-          ` : ""}
-          ${brief.nextSteps.length ? `
-            <div class="brief-section is-step">
-              <div class="brief-label">Następny krok</div>
-              <ul class="brief-list">${brief.nextSteps.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
-            </div>
-          ` : ""}
+          ${brief.pluses.length ? `<div class="brief-line is-pro"><strong>Plus:</strong> ${esc(brief.pluses[0])}</div>` : ""}
+          ${topIssue
+            ? `<div class="brief-line is-improve"><strong>Priorytet:</strong> ${esc(topIssue.title)}</div>`
+            : `<div class="brief-line is-pro"><strong>Status:</strong> Plan zbilansowany bez krytycznych uwag.</div>`}
         </div>
       `
       : "";
@@ -641,13 +633,38 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
       ${briefHtml}
     `;
 
-    // 10 Movement Patterns Table + Dynamic Data-Driven Action Hints
+    // 10 Movement Patterns Table (6 mandatory + expandable 4 auxiliary & hints)
     const paList = state.scoped.patternAudit;
     const patternHints = state.scoped.patternHints || [];
+    const mainPatterns = paList.filter((p) => p.tier === "mandatory_primary");
+    const auxPatterns = paList.filter((p) => p.tier !== "mandatory_primary");
+
+    const renderPatRows = (items, offset) => items.map((p, i) => {
+      const idx = offset + i;
+      const bdTxt = p.breakdown && p.breakdown.length
+        ? p.breakdown.map((b) => `${esc(b.name)}: <strong>${b.sets} s</strong> (${b.sessions}×${b.warmups ? `, -${b.warmups} rozgrz.` : ""})`).join(" · ")
+        : "Brak ćwiczeń.";
+      return `
+        <tr class="pat-row" data-pidx="${idx}">
+          <td><strong>${esc(p.pattern)}</strong> <span class="pat-caret">▸</span></td>
+          <td class="num">${fmtNum(p.perWeek)}</td>
+          <td class="num">${fmtNum(p.freqPerWeek)}×</td>
+          <td class="num"><span class="tag ${tagClass(p.zone)}">${esc(p.zone)}</span></td>
+        </tr>
+        <tr class="pat-detail-row hidden" data-pdetail="${idx}">
+          <td colspan="4">
+            <div class="pat-detail-box">
+              <div>${p.totalSets} s ÷ ${fmtNum(p.effectiveWeeks)} tyg. = <strong>${fmtNum(p.perWeek)} s/t</strong> · ${p.daysCount} dni = <strong>${fmtNum(p.freqPerWeek)}×/t</strong></div>
+              <div class="muted" style="margin-top:4px;">${bdTxt}</div>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join("");
 
     $("patternAuditWrap").innerHTML = `
       <div class="muted" style="margin-bottom:8px;">
-        Okres: <strong>${fmtNum(m.spanWeeks)} tyg.</strong> (${m.sessionCount} sesji) · kliknij wiersz po ćwiczenia
+        6 głównych wzorców · kliknij wiersz po ćwiczenia
       </div>
       <div class="resp-table-wrap">
         <table>
@@ -660,40 +677,45 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
             </tr>
           </thead>
           <tbody>
-            ${paList.map((p, idx) => {
-              const bdTxt = p.breakdown && p.breakdown.length
-                ? p.breakdown.map((b) => `${esc(b.name)}: <strong>${b.sets} s</strong> (${b.sessions}×${b.warmups ? `, -${b.warmups} rozgrz.` : ""})`).join(" · ")
-                : "Brak ćwiczeń.";
-              return `
-                <tr class="pat-row" data-pidx="${idx}">
-                  <td><strong>${esc(p.pattern)}</strong>${p.tier === "mandatory_primary" ? "" : ' <span class="muted">(uzup.)</span>'} <span class="pat-caret">▸</span></td>
-                  <td class="num">${fmtNum(p.perWeek)}</td>
-                  <td class="num">${fmtNum(p.freqPerWeek)}×</td>
-                  <td class="num"><span class="tag ${tagClass(p.zone)}">${esc(p.zone)}</span></td>
-                </tr>
-                <tr class="pat-detail-row hidden" data-pdetail="${idx}">
-                  <td colspan="4">
-                    <div class="pat-detail-box">
-                      <div>${p.totalSets} s ÷ ${fmtNum(p.effectiveWeeks)} tyg. = <strong>${fmtNum(p.perWeek)} s/t</strong> · ${p.daysCount} dni = <strong>${fmtNum(p.freqPerWeek)}×/t</strong></div>
-                      <div class="muted" style="margin-top:4px;">${bdTxt}</div>
-                    </div>
-                  </td>
-                </tr>
-              `;
-            }).join("")}
+            ${renderPatRows(mainPatterns, 0)}
           </tbody>
+          ${auxPatterns.length ? `
+            <tbody id="auxPatternBody" class="${state.showAuxPatterns ? "" : "hidden"}">
+              ${renderPatRows(auxPatterns, mainPatterns.length)}
+            </tbody>
+          ` : ""}
         </table>
       </div>
+      ${auxPatterns.length ? `
+        <button type="button" id="toggleAuxPatBtn" class="btn btn-drawer expand-list-btn">
+          ${state.showAuxPatterns ? "Ukryj uzupełniające ▴" : `Pokaż uzupełniające: Core, L/P, Izolacje (${auxPatterns.length}) ▾`}
+        </button>
+      ` : ""}
       ${patternHints.length ? `
-        <div class="pattern-hints-box">
-          ${patternHints.map((h) => `
-            <div class="pattern-hint-item ${h.cls}">
-              <strong>${esc(h.title)}:</strong> ${esc(h.text)}
-            </div>
-          `).join("")}
-        </div>
+        <details class="clean-details">
+          <summary>Podpowiedzi do wzorców (${patternHints.length})</summary>
+          <div class="pattern-hints-box" style="margin-top:6px;padding-top:0;border-top:none;">
+            ${patternHints.map((h) => `
+              <div class="pattern-hint-item ${h.cls}">
+                <strong>${esc(h.title)}:</strong> ${esc(h.text)}
+              </div>
+            `).join("")}
+          </div>
+        </details>
       ` : ""}
     `;
+
+    const auxBtn = $("toggleAuxPatBtn");
+    if (auxBtn) {
+      auxBtn.addEventListener("click", () => {
+        state.showAuxPatterns = !state.showAuxPatterns;
+        const body = $("auxPatternBody");
+        if (body) body.classList.toggle("hidden", !state.showAuxPatterns);
+        auxBtn.textContent = state.showAuxPatterns
+          ? "Ukryj uzupełniające ▴"
+          : `Pokaż uzupełniające: Core, L/P, Izolacje (${auxPatterns.length}) ▾`;
+      });
+    }
 
     $("patternAuditWrap").querySelectorAll(".pat-row").forEach((row) => {
       row.addEventListener("click", () => {
@@ -747,9 +769,8 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
       if (!changed.length) {
         $("planChangesWrap").innerHTML = `<div class="empty-msg">Za mało sesji (min. 2 na ćwiczenie).</div>`;
       } else {
-        const mob = isMobileView();
-        const visibleChanged = mob && !state.showAllChangesMobile ? changed.slice(0, 6) : changed;
-        const canExpandChg = mob && changed.length > 6;
+        const visibleChanged = !state.showAllChangesMobile ? changed.slice(0, 7) : changed;
+        const canExpandChg = changed.length > 7;
         $("planChangesWrap").innerHTML = `
           <div class="resp-table-wrap">
             <table>
@@ -784,7 +805,7 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
           </div>
           ${canExpandChg ? `
             <button type="button" id="toggleAllChangesBtn" class="btn btn-drawer expand-list-btn">
-              ${state.showAllChangesMobile ? "Zwiń (pokaż 6) ▴" : `Pokaż wszystkie ćwiczenia (${changed.length}) ▾`}
+              ${state.showAllChangesMobile ? "Zwiń (pokaż 7) ▴" : `Pokaż wszystkie (${changed.length}) ▾`}
             </button>
           ` : ""}
         `;
@@ -808,51 +829,40 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
       }
     }
 
-    // Monthly chart & table
+    // Monthly chart & collapsible details table
     renderMonthlyChart(state.scoped.monthly);
     const revMonthly = [...state.scoped.monthly].reverse();
-    const mobMonth = isMobileView();
-    const visMonthly = mobMonth && !state.showAllMonthlyMobile ? revMonthly.slice(0, 6) : revMonthly;
-    const canExpandMon = mobMonth && revMonthly.length > 6;
     $("monthlyTableWrap").innerHTML = revMonthly.length
       ? `
-        <table>
-          <thead>
-            <tr>
-              <th>Miesiąc</th>
-              <th class="num">Sesje</th>
-              <th class="num">/tydz.</th>
-              <th class="num">Med. min</th>
-              <th class="num">Serie</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${visMonthly.map((r) => `
-              <tr>
-                <td>${esc(r.month)}</td>
-                <td class="num">${r.sessions}</td>
-                <td class="num">${fmtNum(r.perWeek)}</td>
-                <td class="num">${r.medianDur !== null ? fmtNum(r.medianDur) : "—"}</td>
-                <td class="num">${r.workingSets}</td>
-              </tr>
-            `).join("")}
-          </tbody>
-        </table>
-        ${canExpandMon ? `
-          <button type="button" id="toggleAllMonthlyBtn" class="btn btn-drawer expand-list-btn">
-            ${state.showAllMonthlyMobile ? "Zwiń miesiące (pokaż 6) ▴" : `Pokaż wszystkie miesiące (${revMonthly.length}) ▾`}
-          </button>
-        ` : ""}
+        <details class="clean-details">
+          <summary>Szczegóły miesięcy (${revMonthly.length})</summary>
+          <div class="resp-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Miesiąc</th>
+                  <th class="num">Sesje</th>
+                  <th class="num">/tydz.</th>
+                  <th class="num">Med. min</th>
+                  <th class="num">Serie</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${revMonthly.map((r) => `
+                  <tr>
+                    <td>${esc(r.month)}</td>
+                    <td class="num">${r.sessions}</td>
+                    <td class="num">${fmtNum(r.perWeek)}</td>
+                    <td class="num">${r.medianDur !== null ? fmtNum(r.medianDur) : "—"}</td>
+                    <td class="num">${r.workingSets}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        </details>
       `
       : "";
-
-    const monBtn = $("toggleAllMonthlyBtn");
-    if (monBtn) {
-      monBtn.addEventListener("click", () => {
-        state.showAllMonthlyMobile = !state.showAllMonthlyMobile;
-        renderOverview();
-      });
-    }
 
     // Volume bars scaled per muscle group against its own physiological MRV (100% = MRV)
     const shortVolZone = (z) => {
@@ -865,13 +875,11 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
     };
     const volSubEl = $("volumeSubNote");
     if (volSubEl) {
-      const hm = state.scoped.engineMetrics && state.scoped.engineMetrics.hygiene_and_intensity_metrics;
-      const hiddenW = hm ? hm.suspect_hidden_warmup_sets_count : 0;
       const scaleTxt = m.volumeScaleLabel ? ` · ${m.volumeScaleLabel}` : "";
       if (m.isTemplateDryRun && m.rotationSummary) {
-        volSubEl.textContent = `Symulacja ${m.rotationSummary.daysPerWeek}×/tydz.${scaleTxt} · Kreska = MEV · Zielone = MAV`;
+        volSubEl.textContent = `${m.rotationSummary.daysPerWeek}×/tydz.${scaleTxt} · Kreska MEV, tło MAV`;
       } else {
-        volSubEl.textContent = `Realne ${fmtNum(m.freqPerWeek)}×/tydz. (${m.sessionCount} sesji ÷ ${fmtNum(m.spanWeeks)} tyg.${hiddenW ? ` · -${hiddenW} ukrytych rozgrz.` : ""})${scaleTxt} · Kreska = MEV · Zielone = MAV`;
+        volSubEl.textContent = `${fmtNum(m.freqPerWeek)}×/tydz.${scaleTxt} · Kreska MEV, tło MAV`;
       }
     }
 
@@ -883,10 +891,11 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
       const mavStartPct = Math.min(100, Math.round((v.mavMin / scaleMax) * 100));
       const mavWidthPct = Math.max(0, Math.min(100 - mavStartPct, Math.round(((v.mavMax - v.mavMin) / scaleMax) * 100)));
 
-      let barCls = "";
-      if (v.zoneCode === "ABOVE_MRV" || (v.zoneCode === "BELOW_MV" && v.mv > 0)) barCls = "low";
+      let barCls = "maint";
       if (v.zoneCode === "ABOVE_MRV") barCls = "over";
-      if (v.zoneCode === "MEV_TO_MAV" || v.zoneCode === "UPPER_MAV") barCls = "ok";
+      else if (v.zoneCode === "BELOW_MV" && v.mv > 0) barCls = "low";
+      else if (v.zone === "Umiarkowana (MEV)") barCls = "mev";
+      else if (v.zone === "Optymalna (MAV)" || v.zone === "Górne MAV" || v.zoneCode === "UPPER_MAV") barCls = "ok";
 
       const synTxt = v.synergistPerWeek > 0 ? `${fmtNum(v.directPerWeek)}+${fmtNum(v.synergistPerWeek)}` : `${fmtNum(v.directPerWeek)}`;
       const barTitle = `${v.bucket}: ${fmtNum(v.perWeek)}/${v.mrv} MRV (${synTxt}) · MEV ${v.mev} · MAV ${v.mavMin}–${v.mavMax}`;
@@ -934,8 +943,9 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
       { id: "PRO", label: `Plusy (${proCount})` },
       { id: "INFO", label: `Info (${infoCount})` },
       { id: "ALL", label: `Wszystkie (${allFlags.length})` },
-      { id: "SUPPRESSED", label: `Wyciszone (${suppressed.length})` },
+      ...(suppressed.length ? [{ id: "SUPPRESSED", label: `Wyciszone (${suppressed.length})` }] : []),
     ];
+    if (state.flagTab === "SUPPRESSED" && !suppressed.length) state.flagTab = "ISSUES";
 
     $("flagFilterPills").innerHTML = tabs
       .map((t) => `<button class="chip-mini ${state.flagTab === t.id ? "active" : ""}" data-ftab="${t.id}">${esc(t.label)}</button>`)
@@ -955,11 +965,9 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
       return;
     }
 
-    const mobFlags = isMobileView();
-
     if (state.flagTab === "SUPPRESSED") {
-      const visSup = mobFlags && !state.showAllFlagsMobile ? suppressed.slice(0, 4) : suppressed;
-      const canExpandSup = mobFlags && suppressed.length > 4;
+      const visSup = !state.showAllFlagsMobile ? suppressed.slice(0, 4) : suppressed;
+      const canExpandSup = suppressed.length > 4;
       wrap.innerHTML = suppressed.length
         ? visSup.map((s) => `
             <div class="insight-row">
@@ -971,7 +979,7 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
             </div>
           `).join("") + (canExpandSup ? `
             <button type="button" id="toggleAllFlagsBtn" class="btn btn-drawer expand-list-btn">
-              ${state.showAllFlagsMobile ? "Zwiń (pokaż 4) ▴" : `Pokaż wszystkie (${suppressed.length}) ▾`}
+              ${state.showAllFlagsMobile ? "Zwiń (pokaż 4) ▴" : `Pokaż pozostałe (${suppressed.length - 4}) ▾`}
             </button>
           ` : "")
         : `<div class="empty-msg">Brak wyciszonych reguł.</div>`;
@@ -995,12 +1003,12 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
     const typeLabel = (f) => {
       if (f.type === "CON") return f.severityScore >= 7 ? "KRYTYCZNE" : "BŁĄD";
       if (f.type === "WARNING") return "UWAGA";
-      if (f.type === "PRO") return "DOBRZE";
+      if (f.type === "PRO") return "PLUS";
       return "INFO";
     };
 
-    const visFlags = mobFlags && !state.showAllFlagsMobile ? filtered.slice(0, 4) : filtered;
-    const canExpandFlags = mobFlags && filtered.length > 4;
+    const visFlags = !state.showAllFlagsMobile ? filtered.slice(0, 4) : filtered;
+    const canExpandFlags = filtered.length > 4;
 
     wrap.innerHTML = filtered.length
       ? visFlags.map((f) => `
@@ -1015,16 +1023,16 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
             ${f.physiology_basis ? `
               <details class="flag-more">
                 <summary>Dlaczego?</summary>
-                <div class="flag-more-body">${esc(f.physiology_basis)} <span class="muted">[${esc(f.code)}]</span></div>
+                <div class="flag-more-body">${esc(f.physiology_basis)}</div>
               </details>
             ` : ""}
           </div>
         `).join("") + (canExpandFlags ? `
           <button type="button" id="toggleAllFlagsBtn" class="btn btn-drawer expand-list-btn">
-            ${state.showAllFlagsMobile ? "Zwiń (pokaż 4) ▴" : `Pokaż wszystkie (${filtered.length}) ▾`}
+            ${state.showAllFlagsMobile ? "Zwiń (pokaż 4) ▴" : `Pokaż pozostałe (${filtered.length - 4}) ▾`}
           </button>
         ` : "")
-      : `<div class="empty-msg">${state.flagTab === "ISSUES" ? "Brak alertów — przejrzyj Plusy lub Wszystkie." : "Brak wpisów w tej kategorii."}</div>`;
+      : `<div class="empty-msg">${state.flagTab === "ISSUES" ? "Brak alertów — przejrzyj Plusy." : "Brak wpisów w tej kategorii."}</div>`;
 
     const fBtn = $("toggleAllFlagsBtn");
     if (fBtn) {
