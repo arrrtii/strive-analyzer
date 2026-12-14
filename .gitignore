@@ -1,0 +1,10 @@
+# Osobiste backupy i eksporty treningowe — nie wrzucaj na publiczne GitHub Pages
+*.db
+strive_export.json
+strive_llm.md
+strive_summary.txt
+strive_analysis_report.md
+Dane z aplikacji do sledzenia treningow/
+__pycache__/
+.DS_Store
+Thumbs.db

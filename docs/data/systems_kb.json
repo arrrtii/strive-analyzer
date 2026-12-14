@@ -1,0 +1,770 @@
+{
+  "stage": "ETAP_2_REFERENCE_TRAINING_SYSTEMS",
+  "schema_version": "2.0.0",
+  "classifier_execution_order": [
+    "phul_phat",
+    "strength_hybrid_531",
+    "arnold_split",
+    "ppl",
+    "push_pull",
+    "upper_lower",
+    "fbw",
+    "bro_split"
+  ],
+  "systems": [
+    {
+      "system_id": "fbw",
+      "name": "Full Body Workout (FBW)",
+      "evaluation_priority": 7,
+      "role_in_engine": "Optymalny system przy 2-3 dniach treningowych w tygodniu",
+      "detection_signature": {
+        "logic": "ALL",
+        "conditions": [
+          { "metric": "pct_sessions_full_body", "op": ">=", "value": 60.0 },
+          { "metric": "pct_sessions_push_with_legs", "op": "<", "value": 25.0 },
+          { "metric": "pct_sessions_pull_with_legs", "op": "<", "value": 25.0 },
+          {
+            "logic": "NOT_ALL",
+            "conditions": [
+              { "metric": "compound_sets_share_pct", "op": ">=", "value": 65.0 },
+              { "metric": "pct_sets_low_rep_1_5", "op": ">=", "value": 35.0 }
+            ]
+          }
+        ],
+        "expected_session_pattern": "Każda jednostka zawiera co najmniej 1 wzorzec dolnej połowy ciała (knee_dominant lub hip_hinge) oraz jednoczesną stymulację górnych wzorców push i pull."
+      },
+      "ideal_frequency": {
+        "days_per_week_min": 2.0,
+        "days_per_week_max": 3.5,
+        "optimal_days_per_week": 3.0,
+        "min_recovery_hours_between_sessions": 48,
+        "min_recovery_hours_same_muscle": 48,
+        "weekly_distribution_pattern": "Sesje wyłącznie w dni nienastępujące po sobie (np. Poniedziałek/Czwartek lub Poniedziałek/Środa/Piątek), z rotacją wariantów A/B lub A/B/C."
+      },
+      "target_user": {
+        "experience_level": "Początkujący (3x/tydz. progresja liniowa) oraz średniozaawansowani ograniczeni czasowo do 2-3 wejść/tydz.",
+        "primary_goals": ["hipertrofia przy niskiej liczbie wizyt", "siła bazowa", "rekompozycja", "utrzymanie masy na redukcji"],
+        "constraints_fit": "Sztywny limit 2-3 dni treningowych w tygodniu lub nieregularny grafik pracy grożący wypadaniem pojedynczych sesji."
+      },
+      "mandatory_requirements": {
+        "required_movement_patterns": [
+          "horizontal_push",
+          "vertical_push",
+          "horizontal_pull",
+          "vertical_pull",
+          "knee_dominant",
+          "hip_hinge"
+        ],
+        "auxiliary_movement_patterns": [
+          "core_anti_rotation",
+          "joint_health_isolation"
+        ],
+        "target_ratios": {
+          "push_pull_ratio_min": 0.7,
+          "push_pull_ratio_max": 1.25,
+          "quads_hamstrings_ratio_min": 0.85,
+          "quads_hamstrings_ratio_max": 1.8,
+          "compound_sets_share_pct_min": 60.0,
+          "lower_body_volume_share_pct_min": 28.0
+        },
+        "session_structure_rules": "Rotacja bodźca w wariantach A/B (np. A: Knee Dominant + Horizontal Push + Vertical Pull; B: Hip Hinge + Vertical Push + Horizontal Pull) tak, aby w skali tygodnia każda główna grupa mięśniowa przekraczała MEV bez przekraczania 6-8 serii na grupę w pojedynczej sesji."
+      },
+      "pros": [
+        "Częstotliwość 2-3x/tydz. maksymalizuje liczbę okresów podwyższonej syntezy białek mięśniowych (MPS trwającej 24-48h) przy minimalnej liczbie wizyt.",
+        "Najwyższy stosunek bodźca do zmęczenia lokalnego (SFR) w skali pojedynczej jednostki dzięki rozbiciu objętości na 2-4 jakościowe serie per partia na sesję (brak lokalnego junk volume).",
+        "Wysoka odporność na wypadnięcie pojedynczej sesji w tygodniu — opuszczony dzień nie powoduje 14-dniowej przerwy dla żadnej partii.",
+        "Bardzo wysoka częstotliwość nauki wzorców nerwowo-mięśniowych (częstsza ekspozycja techniczna w bojach głównych)."
+      ],
+      "cons": [
+        "Wysokie skumulowane zmęczenie ośrodkowego układu nerwowego (OUN) i glikolityczne pod koniec sesji, gdy wszystkie duże boje skupiają się jednego dnia.",
+        "Trudność w zmieszczeniu górnych widełek MAV (14-20 serii frakcyjnych/tydz.) dla wszystkich partii przy zaledwie 2 dniach w tygodniu bez wydłużenia treningu powyżej 100 minut.",
+        "Ryzyko przeciążenia prostowników grzbietu przy łączeniu wolnego przysiadu, martwego ciągu i wiosłowania sztangą w jednej jednostce.",
+        "Małe partie o wysokim MV/MEV (łydki, tył barku, bok barku, biceps) łatwo spadają poniżej MEV przy sztywnych 2 sesjach tygodniowo."
+      ],
+      "common_user_mistakes": [
+        {
+          "mistake": "Trenowanie FBW dzień po dniu bez pełnego dnia regeneracji między sesjami.",
+          "physiological_consequence": "Brak pełnego okna 48h na naprawę mikrouszkodzeń tych samych grup mięśniowych, prostowników grzbietu i stawów.",
+          "trigger_condition": "same_muscle_lt_36h_violations > 0"
+        },
+        {
+          "mistake": "Przeciążenie osiowe jednej sesji (ciężki przysiad + RDL/martwy ciąg + wolne wiosło sztangą na jednym treningu).",
+          "physiological_consequence": "Spadek sztywności tułowia i rekrutacji wysokoprogowych jednostek motorycznych w drugiej połowie sesji oraz przeciążenie lędźwi.",
+          "trigger_condition": "high_axial_lifts_in_session_max >= 2 or session_axial_fatigue_load_max >= 65"
+        },
+        {
+          "mistake": "Rozciąganie sesji ponad 100-110 minut i upychanie zbyt wielu ćwiczeń dodatkowych zamiast wysokiego SFR.",
+          "physiological_consequence": "Narastające zmęczenie centralne OUN obniżające napięcie mechaniczne w ćwiczeniach na ramiona i łydki.",
+          "trigger_condition": "median_session_duration_min >= 105 or avg_working_sets_per_session >= 26"
+        },
+        {
+          "mistake": "Robienie FBW wyłącznie w układzie klatka-skos lub nogi wyłącznie na prasie bez głębokiego zgięcia kolana.",
+          "physiological_consequence": "Niepełne spektrum hipertrofii czworogłowych i dolnych/środkowych włókien klatki oraz sufit siłowy.",
+          "trigger_condition": "duplicate_resistance_profile_sessions_count > 0"
+        }
+      ],
+      "red_flags_thresholds": {
+        "min_days_per_week": 1.8,
+        "max_days_per_week": 3.6,
+        "min_same_muscle_recovery_hours": 48,
+        "max_effective_sets_per_muscle_per_session": 8,
+        "max_session_duration_min": 100,
+        "max_working_sets_per_session": 24,
+        "max_session_axial_fatigue_load": 65,
+        "push_pull_max_ratio": 1.4,
+        "quads_hams_max_ratio": 2.2
+      }
+    },
+    {
+      "system_id": "upper_lower",
+      "name": "Upper / Lower (Góra / Dół)",
+      "evaluation_priority": 6,
+      "role_in_engine": "Złoty standard równowagi hipertroficzno-siłowej przy 4 dniach treningowych w tygodniu",
+      "detection_signature": {
+        "logic": "ALL",
+        "conditions": [
+          { "metric": "pct_sessions_upper_only", "op": ">=", "value": 30.0 },
+          { "metric": "pct_sessions_lower_only", "op": ">=", "value": 30.0 },
+          { "metric": "pct_sessions_full_body", "op": "<", "value": 30.0 },
+          { "metric": "has_power_hypertrophy_rep_polarization", "op": "==", "value": false }
+        ],
+        "expected_session_pattern": "Naprzemienne jednostki wyłącznie górnej połowy ciała (push + pull) oraz wyłącznie dolnej połowy ciała (quads + hamstrings + calves + core)."
+      },
+      "ideal_frequency": {
+        "days_per_week_min": 3.5,
+        "days_per_week_max": 4.5,
+        "optimal_days_per_week": 4.0,
+        "min_recovery_hours_between_sessions": 24,
+        "min_recovery_hours_same_muscle": 72,
+        "weekly_distribution_pattern": "Upper A / Lower A / Wolne / Upper B / Lower B / Wolne / Wolne (72-96h przerwy dla każdej grupy)."
+      },
+      "target_user": {
+        "experience_level": "Średniozaawansowani i zaawansowani (staż > 9-12 miesięcy)",
+        "primary_goals": ["hipertrofia w pełnym zakresie MAV", "zbalansowany rozwój siły i sylwetki", "krótki czas pojedynczej sesji"],
+        "constraints_fit": "Dostępność 4 dni w tygodniu po 60-80 minut."
+      },
+      "mandatory_requirements": {
+        "required_movement_patterns": [
+          "horizontal_push",
+          "vertical_push",
+          "horizontal_pull",
+          "vertical_pull",
+          "knee_dominant",
+          "hip_hinge"
+        ],
+        "auxiliary_movement_patterns": [
+          "core_anti_rotation",
+          "unilateral",
+          "joint_health_isolation"
+        ],
+        "target_ratios": {
+          "push_pull_ratio_min": 0.75,
+          "push_pull_ratio_max": 1.3,
+          "quads_hamstrings_ratio_min": 0.85,
+          "quads_hamstrings_ratio_max": 1.8,
+          "compound_sets_share_pct_min": 55.0,
+          "lower_body_volume_share_pct_min": 30.0
+        },
+        "session_structure_rules": "Rotacja priorytetów: Upper A akcent na wyciskanie poziome i wiosło, Upper B akcent na skos/OHP i podciąganie; Lower A akcent na Knee Dominant + lżejsza praca na dwugłowe, Lower B akcent na Hip Hinge + stabilizowany lub jednostronny ruch kolanowy."
+      },
+      "pros": [
+        "Pozwala bezproblemowo osiągnąć 10-18 serii frakcyjnych tygodniowo (pełne MAV) dla wszystkich partii bez przekraczania 8-9 serii na mięsień w jednej sesji.",
+        "Całkowicie eliminuje interferencję zmęczenia nóg i dolnych pleców przed wyciskaniem na górę ciała.",
+        "Pozwala na stosowanie superserii antagonistycznych w dni Upper (klatka + plecy, biceps + triceps), skracając czas sesji do 60-75 min bez spadku siły."
+      ],
+      "cons": [
+        "Dzień Upper grupuje aż 7-8 aktonów i partii mięśniowych, więc ćwiczenia na ramiona i tył/bok barków wykonywane na końcu łatwo cierpią na brak zasobów glikolitycznych i centralnych.",
+        "Dzień Lower kumuluje wysokie obciążenie psychofizyczne i osiowe, jeśli łączy ciężki przysiad i ciężki martwy ciąg bez kontroli SFR."
+      ],
+      "common_user_mistakes": [
+        {
+          "mistake": "Realizowanie planu Upper/Lower przy zaledwie 2 lub 2.5 dniach w tygodniu.",
+          "physiological_consequence": "Spadek częstotliwości stymulacji MPS z optymalnych 2x/tydz. do ok. 1x/tydz. (przerwy 120-168h na partię).",
+          "trigger_condition": "real_training_days_per_week < 3.0"
+        },
+        {
+          "mistake": "Przeładowanie dnia Upper wariantami wyciskania na klatkę i barki kosztem pracy na grzbiet i tył barków.",
+          "physiological_consequence": "Przewaga rotacji wewnętrznej ramienia, przeciążenie przedniego aktonu barków (przekroczenie MRV = 16 serii) i ciasnota podbarkowa.",
+          "trigger_condition": "push_pull_ratio > 1.4 or per_muscle_metrics.front_delts.weekly_sets_fractional > 16.0"
+        },
+        {
+          "mistake": "Łączenie wolnego przysiadu i ciężkiego klasycznego ciągu lub RDL o maksymalnej intensywności na obu dniach Lower.",
+          "physiological_consequence": "Przekroczenie MRV dla prostowników grzbietu i narastające zmęczenie osiowe dolnego odcinka kręgosłupa.",
+          "trigger_condition": "high_axial_lifts_in_session_max >= 2 and session_axial_fatigue_load_max >= 70"
+        }
+      ],
+      "red_flags_thresholds": {
+        "min_days_per_week": 3.2,
+        "max_days_per_week": 5.0,
+        "min_same_muscle_recovery_hours": 48,
+        "max_effective_sets_per_muscle_per_session": 9,
+        "max_session_duration_min": 95,
+        "max_working_sets_per_session": 26,
+        "max_session_axial_fatigue_load": 70,
+        "push_pull_max_ratio": 1.4,
+        "quads_hams_max_ratio": 2.2
+      }
+    },
+    {
+      "system_id": "ppl",
+      "name": "Push / Pull / Legs (PPL)",
+      "evaluation_priority": 4,
+      "role_in_engine": "Wysokoobjętościowy split hipertroficzny dla osób trenujących 5-6 razy w tygodniu",
+      "detection_signature": {
+        "logic": "ALL",
+        "conditions": [
+          { "metric": "pct_sessions_push_only", "op": ">=", "value": 20.0 },
+          { "metric": "pct_sessions_pull_only", "op": ">=", "value": 20.0 },
+          { "metric": "pct_sessions_lower_only", "op": ">=", "value": 15.0 },
+          { "metric": "pct_sessions_arnold_signature", "op": "<", "value": 60.0 }
+        ],
+        "expected_session_pattern": "Wyraźny podział na osobne jednostki Push (klatka + przód/bok barków + triceps), Pull (plecy + tył barku + biceps) oraz Legs (przód + tył nóg + łydki + core)."
+      },
+      "ideal_frequency": {
+        "days_per_week_min": 5.0,
+        "days_per_week_max": 6.5,
+        "optimal_days_per_week": 6.0,
+        "min_recovery_hours_between_sessions": 24,
+        "min_recovery_hours_same_muscle": 72,
+        "weekly_distribution_pattern": "Push / Pull / Legs / Push / Pull / Legs / Wolne lub rotacja ciągła 3 dni pracy / 1 dzień wolnego (średnio 5.25 dnia/tydz.)."
+      },
+      "target_user": {
+        "experience_level": "Średniozaawansowani z dużym budżetem czasowym i zaawansowani",
+        "primary_goals": ["maksymalna hipertrofia w górnym zakresie MAV (14-20+ serii)", "specjalizacja słabych partii", "wysoka jakość pojedynczych serii"],
+        "constraints_fit": "Możliwość spędzenia 5-6 dni tygodniowo na siłowni po 55-75 minut."
+      },
+      "mandatory_requirements": {
+        "required_movement_patterns": [
+          "horizontal_push",
+          "vertical_push",
+          "horizontal_pull",
+          "vertical_pull",
+          "knee_dominant",
+          "hip_hinge"
+        ],
+        "auxiliary_movement_patterns": [
+          "core_anti_rotation",
+          "unilateral",
+          "joint_health_isolation",
+          "hypertrophy_isolation"
+        ],
+        "target_ratios": {
+          "push_pull_ratio_min": 0.75,
+          "push_pull_ratio_max": 1.3,
+          "quads_hamstrings_ratio_min": 0.85,
+          "quads_hamstrings_ratio_max": 1.8,
+          "compound_sets_share_pct_min": 50.0,
+          "lower_body_volume_share_pct_min": 25.0
+        },
+        "session_structure_rules": "Dwa warianty rotacji (P1/P2, Pull1/Pull2, L1/L2) różnicujące profil oporu i kąty pracy, z kontrolą kolejności Pull -> Push -> Legs lub Push -> Pull -> Legs (min. 24h bufor między ciężkimi plecami osiowymi a przysiadem)."
+      },
+      "pros": [
+        "Czysta separacja biomechaniczna funkcji mięśni: synergistyczne zmęczenie tricepsa i barków zamyka się wewnątrz dnia Push bez przenoszenia na dzień następny.",
+        "Umożliwia bezkonfliktową akumulację 14-22 serii tygodniowo na duże grupy przy krótkim czasie trwania pojedynczej sesji (60-75 min) i wysokim skupieniu."
+      ],
+      "cons": [
+        "Przy spadku realnej frekwencji do 3-4 dni/tydz. częstotliwość spada poniżej 1.4x/tydz., tracąc przewagę powtarzanego okna MPS na rzecz FBW lub Upper/Lower.",
+        "Sześć treningów w tygodniu nakłada skumulowane obciążenie na ścięgna łokci, stożek rotatorów i prostowniki grzbietu (w układzie Pull bezpośrednio przed lub po ciężkich Legs)."
+      ],
+      "common_user_mistakes": [
+        {
+          "mistake": "Realizowanie PPL w schemacie 3 dni w tygodniu (klasyczny błąd niskiej częstotliwości).",
+          "physiological_consequence": "Każda grupa mięśniowa jest trenowana zaledwie 1 raz na 7 dni — dłuższe okresy bez podwyższonego MPS i zbyt duża objętość ładowana na jedną sesję.",
+          "trigger_condition": "real_training_days_per_week < 4.2"
+        },
+        {
+          "mistake": "Upakowanie 4 wyciskań w jednym dniu Push (>10-12 serii klatki w jednej sesji lub dwa skośne wyciskania tego samego dnia).",
+          "physiological_consequence": "Jałowe junk volume powyżej 9. serii na sesję oraz kumulacja objętości na przedni akton barków powyżej MRV.",
+          "trigger_condition": "max_working_sets_same_muscle_single_session > 10 or duplicate_resistance_profile_sessions_count > 0"
+        },
+        {
+          "mistake": "Pomijanie dnia Legs (rzadziej 1x/tydz. przy Push/Pull 2x) lub wyrzucanie wzorca hip_hinge na rzecz samych maszyn do prostowania i uginania kolan.",
+          "physiological_consequence": "Spadek udziału nóg poniżej 20% całkowitej objętości i dysproporcja przodu do tyłu uda grożąca przeciążeniem więzadeł kolana.",
+          "trigger_condition": "lower_body_volume_share_pct < 22.0 or quads_hamstrings_ratio > 2.2"
+        }
+      ],
+      "red_flags_thresholds": {
+        "min_days_per_week": 4.5,
+        "max_days_per_week": 6.5,
+        "min_same_muscle_recovery_hours": 48,
+        "max_effective_sets_per_muscle_per_session": 10,
+        "max_session_duration_min": 85,
+        "max_working_sets_per_session": 24,
+        "max_session_axial_fatigue_load": 65,
+        "push_pull_max_ratio": 1.4,
+        "quads_hams_max_ratio": 2.2
+      }
+    },
+    {
+      "system_id": "push_pull",
+      "name": "Push / Pull (z wplecionymi nogami)",
+      "evaluation_priority": 5,
+      "role_in_engine": "Czterodniowy system z równomiernym rozkładem obciążenia nóg bez pojedynczego ciężkiego Leg Day",
+      "detection_signature": {
+        "logic": "ALL",
+        "conditions": [
+          { "metric": "pct_sessions_lower_only", "op": "<", "value": 15.0 },
+          {
+            "logic": "ANY",
+            "conditions": [
+              {
+                "logic": "ALL",
+                "conditions": [
+                  { "metric": "pct_sessions_push_with_legs", "op": ">=", "value": 25.0 },
+                  { "metric": "pct_sessions_pull_with_legs", "op": ">=", "value": 25.0 }
+                ]
+              },
+              {
+                "logic": "ALL",
+                "conditions": [
+                  { "metric": "pct_sessions_push_only", "op": ">=", "value": 25.0 },
+                  { "metric": "pct_sessions_pull_only", "op": ">=", "value": 25.0 }
+                ]
+              }
+            ]
+          }
+        ],
+        "expected_session_pattern": "Sesje dzielą się na dni Push (klatka + barki przód/bok + triceps + często wzorce knee_dominant) oraz dni Pull (plecy + tył barku + biceps + często hip_hinge / uginania nóg), bez dedykowanego dnia samych nóg."
+      },
+      "ideal_frequency": {
+        "days_per_week_min": 3.5,
+        "days_per_week_max": 4.5,
+        "optimal_days_per_week": 4.0,
+        "min_recovery_hours_between_sessions": 24,
+        "min_recovery_hours_same_muscle": 72,
+        "weekly_distribution_pattern": "Push A / Pull A / Wolne / Push B / Pull B / Wolne / Wolne — konieczny dzień wolny między dniem z ciężkim przysiadem (Push) a dniem z RDL/ciągiem (Pull)."
+      },
+      "target_user": {
+        "experience_level": "Średniozaawansowani",
+        "primary_goals": ["hipertrofia całego ciała", "uniknięcie wyczerpującego dnia samych nóg", "utrzymanie wysokiego SFR na nogi"],
+        "constraints_fit": "4 dni treningowe/tydz. i preferencja dzielenia pracy nóg na 4 jednostki po 1-2 ćwiczenia dolne."
+      },
+      "mandatory_requirements": {
+        "required_movement_patterns": [
+          "horizontal_push",
+          "vertical_push",
+          "horizontal_pull",
+          "vertical_pull",
+          "knee_dominant",
+          "hip_hinge"
+        ],
+        "auxiliary_movement_patterns": [
+          "core_anti_rotation",
+          "joint_health_isolation"
+        ],
+        "target_ratios": {
+          "push_pull_ratio_min": 0.8,
+          "push_pull_ratio_max": 1.25,
+          "quads_hamstrings_ratio_min": 0.85,
+          "quads_hamstrings_ratio_max": 1.8,
+          "compound_sets_share_pct_min": 60.0,
+          "lower_body_volume_share_pct_min": 25.0
+        },
+        "session_structure_rules": "W dniach Push główne ćwiczenie Knee Dominant łączone z wyciskaniem klatki/barków i tricepsem; w dniach Pull główne ćwiczenie Hip Hinge lub Leg Curl łączone z wiosłowaniem, ściąganiem drążka i bicepsem, z zachowaniem przerwy regeneracyjnej lub stabilizacją pleców."
+      },
+      "pros": [
+        "Rozłożenie wymagających ćwiczeń dolnej połowy ciała na 4 krótsze dawki tygodniowo utrzymuje wysoką świeżość psychiczną i wysoki SFR.",
+        "Utrzymuje częstotliwość 2x/tydz. na każdą partię ciała bez konieczności wykonywania pełnego FBW."
+      ],
+      "cons": [
+        "Krytyczne ryzyko zachodzenia zmęczenia osiowego prostowników grzbietu i pośladków, jeśli Pull (martwy ciąg + wiosło sztangą) odbywa się nazajutrz po Push (wolny przysiad).",
+        "Wykonywanie ciężkiego przysiadu na początku Push obniża wyjściową dostępność OUN dla wyciskania na ławce."
+      ],
+      "common_user_mistakes": [
+        {
+          "mistake": "Całkowite wycięcie nóg z podziału Push/Pull (trenowanie samej góry w schemacie Push/Pull/Wolne).",
+          "physiological_consequence": "Brak wzorców knee_dominant i hip_hinge oraz drastyczny spadek udziału nóg w tygodniowej objętości.",
+          "trigger_condition": "lower_body_volume_share_pct < 15.0 or covered_main_patterns_count < 5"
+        },
+        {
+          "mistake": "Brak odstępu regeneracyjnego przy łączeniu wolnego przysiadu na Push i wolnego RDL/wiosła sztangą na Pull dzień po dniu.",
+          "physiological_consequence": "Przewlekłe przeciążenie prostowników grzbietu (erector_spinae powyżej MRV = 16) oraz spadek siły w ciągu.",
+          "trigger_condition": "same_muscle_lt_36h_violations > 0 and per_muscle_metrics.erector_spinae.weekly_sets_fractional > 14.0"
+        },
+        {
+          "mistake": "Realizowanie Push/Pull tylko 2 razy w tygodniu.",
+          "physiological_consequence": "Każdy wzorzec i grupa mięśniowa dostaje bodziec tylko 1x/tydz.",
+          "trigger_condition": "real_training_days_per_week < 3.0"
+        }
+      ],
+      "red_flags_thresholds": {
+        "min_days_per_week": 3.2,
+        "max_days_per_week": 4.8,
+        "min_same_muscle_recovery_hours": 48,
+        "max_effective_sets_per_muscle_per_session": 8,
+        "max_session_duration_min": 95,
+        "max_working_sets_per_session": 24,
+        "max_session_axial_fatigue_load": 65,
+        "push_pull_max_ratio": 1.4,
+        "quads_hams_max_ratio": 2.2
+      }
+    },
+    {
+      "system_id": "phul_phat",
+      "name": "PHUL / PHAT (Hybryda Siła + Hipertrofia)",
+      "evaluation_priority": 1,
+      "role_in_engine": "Periodyzacja falowa/sprzężona łącząca bodziec ciężki siłowy (Power) i objętościowy hipertroficzny (Hypertrophy)",
+      "detection_signature": {
+        "logic": "ALL",
+        "conditions": [
+          { "metric": "has_power_hypertrophy_rep_polarization", "op": "==", "value": true },
+          {
+            "logic": "ANY",
+            "conditions": [
+              { "metric": "pct_sessions_upper_only", "op": ">=", "value": 25.0 },
+              { "metric": "pct_sessions_arnold_signature", "op": ">=", "value": 25.0 }
+            ]
+          },
+          { "metric": "pct_sessions_lower_only", "op": ">=", "value": 20.0 }
+        ],
+        "expected_session_pattern": "Układ 4-dniowy (PHUL: Power Upper / Power Lower / Hypertrophy Upper / Hypertrophy Lower) lub 5-dniowy (PHAT: Power Upper+Lower + 3 dni Hypertrophy) z wyraźnym rozdziałem ciężkich serii 3-6 powt. i lżejszych serii 8-15 powt."
+      },
+      "ideal_frequency": {
+        "days_per_week_min": 3.8,
+        "days_per_week_max": 5.5,
+        "optimal_days_per_week": 4.0,
+        "min_recovery_hours_between_sessions": 24,
+        "min_recovery_hours_same_muscle": 72,
+        "weekly_distribution_pattern": "PHUL: Power Upper / Power Lower / Wolne / Hypertrophy Upper / Hypertrophy Lower / Wolne / Wolne. PHAT: 2 dni Power / Wolne / 3 dni Hypertrophy (Back+Shoulders / Lower / Chest+Arms) / Wolne."
+      },
+      "target_user": {
+        "experience_level": "Średniozaawansowani i zaawansowani (staż > 18 miesięcy)",
+        "primary_goals": ["równoczesny wzrost siły maksymalnej i masy mięśniowej", "przełamanie plateau poprzez periodyzację bodźców"],
+        "constraints_fit": "4-5 dni tygodniowo i umiejętność świadomej autoregulacji RIR/RPE."
+      },
+      "mandatory_requirements": {
+        "required_movement_patterns": [
+          "horizontal_push",
+          "vertical_push",
+          "horizontal_pull",
+          "vertical_pull",
+          "knee_dominant",
+          "hip_hinge"
+        ],
+        "auxiliary_movement_patterns": [
+          "core_anti_rotation",
+          "unilateral",
+          "joint_health_isolation",
+          "hypertrophy_isolation"
+        ],
+        "target_ratios": {
+          "push_pull_ratio_min": 0.75,
+          "push_pull_ratio_max": 1.25,
+          "quads_hamstrings_ratio_min": 0.85,
+          "quads_hamstrings_ratio_max": 1.8,
+          "compound_sets_share_pct_min": 55.0,
+          "lower_body_volume_share_pct_min": 28.0
+        },
+        "session_structure_rules": "Wyraźna polaryzacja doboru ćwiczeń: dni Power oparte na bojach wolnych o dużym napięciu mechanicznym (1-3 RIR, długie przerwy 150-240s), dni Hypertrophy oparte na maszynach, hantlach i wyciągach o wysokim SFR oraz małym obciążeniu osiowym."
+      },
+      "pros": [
+        "Łączy adaptacje nerwowo-mięśniowe i wysokie napięcie mechaniczne dużych ciężarów (Power) z objętością metaboliczno-mechaniczną o małym koszcie stawowym (Hypertrophy).",
+        "Utrzymuje częstotliwość 2x/tydz. przy naturalnej rotacji kątów, zakresów powtórzeń i profili oporu."
+      ],
+      "cons": [
+        "System o największym ryzyku przekroczenia MRV i wypalenia OUN, jeśli dni Power są trenowane do absolutnego upadku (RPE 10), a dni Hypertrophy zachowują maksymalną objętość.",
+        "Wymaga planowanego deloadu co 5-7 tygodni."
+      ],
+      "common_user_mistakes": [
+        {
+          "mistake": "Trenowanie ciężkich wielostawów w dni Power do załamania mięśniowego w każdej serii (RPE 9.5-10).",
+          "physiological_consequence": "Kumulacja zmęczenia centralnego rozbijająca jakość pracy hipertroficznej w drugiej połowie tygodnia.",
+          "trigger_condition": "compound_sets_at_failure_ratio >= 0.65"
+        },
+        {
+          "mistake": "Powielanie ciężkich bojów osiowych również w dniach Hypertrophy zamiast maszyn i ćwiczeń wspieranych (wysoki SFR).",
+          "physiological_consequence": "Przekroczenie progu obciążenia osiowego dwukrotnie w ciągu jednego tygodnia dla kręgosłupa i bioder.",
+          "trigger_condition": "session_axial_fatigue_load_max >= 70 and high_axial_lifts_in_session_max >= 2"
+        },
+        {
+          "mistake": "Brak kontroli nad całkowitą liczbą serii roboczych w dniach Hypertrophy (>20 serii na partię w skali tygodnia).",
+          "physiological_consequence": "Przekroczenie MRV dla klatki, ramion lub czworogłowych przy spadku tempa przyrostu e1RM.",
+          "trigger_condition": "per_muscle_metrics.chest.weekly_sets_fractional > 22.0 or per_muscle_metrics.quads.weekly_sets_fractional > 22.0"
+        }
+      ],
+      "red_flags_thresholds": {
+        "min_days_per_week": 3.8,
+        "max_days_per_week": 5.5,
+        "min_same_muscle_recovery_hours": 48,
+        "max_effective_sets_per_muscle_per_session": 9,
+        "max_session_duration_min": 95,
+        "max_working_sets_per_session": 26,
+        "max_session_axial_fatigue_load": 70,
+        "push_pull_max_ratio": 1.35,
+        "quads_hams_max_ratio": 2.1
+      }
+    },
+    {
+      "system_id": "arnold_split",
+      "name": "Arnold Split (Klatka+Plecy / Barki+Ramiona / Nogi)",
+      "evaluation_priority": 3,
+      "role_in_engine": "Wysokoczęstotliwościowy split 6-dniowy stawiający priorytet na objętość ramion, barków i superserie antagonistyczne klatka/plecy",
+      "detection_signature": {
+        "logic": "ALL",
+        "conditions": [
+          { "metric": "pct_sessions_arnold_signature", "op": ">=", "value": 65.0 },
+          { "metric": "pct_sessions_lower_only", "op": ">=", "value": 15.0 },
+          { "metric": "pct_sessions_upper_only", "op": "<", "value": 35.0 },
+          { "metric": "pct_sessions_push_only", "op": "<", "value": 25.0 }
+        ],
+        "expected_session_pattern": "Trzy rotujące jednostki: Dzień 1 = Klatka + Plecy (antagoniści torsu); Dzień 2 = Barki + Biceps + Triceps; Dzień 3 = Nogi (czworogłowe + dwugłowe + łydki)."
+      },
+      "ideal_frequency": {
+        "days_per_week_min": 5.0,
+        "days_per_week_max": 6.5,
+        "optimal_days_per_week": 6.0,
+        "min_recovery_hours_between_sessions": 24,
+        "min_recovery_hours_same_muscle": 72,
+        "weekly_distribution_pattern": "Chest+Back / Shoulders+Arms / Legs / Chest+Back / Shoulders+Arms / Legs / Wolne (72h między powtórzeniem tej samej jednostki)."
+      },
+      "target_user": {
+        "experience_level": "Zaawansowani o dobrej wydolności regeneracyjnej",
+        "primary_goals": ["priorytetyzacja barków i ramion przy zachowaniu pełnej objętości torsu", "wysokie MAV na górę ciała"],
+        "constraints_fit": "6 dni treningowych w tygodniu oraz brak przewlekłych kontuzji stawów barkowych i łokciowych."
+      },
+      "mandatory_requirements": {
+        "required_movement_patterns": [
+          "horizontal_push",
+          "vertical_push",
+          "horizontal_pull",
+          "vertical_pull",
+          "knee_dominant",
+          "hip_hinge"
+        ],
+        "auxiliary_movement_patterns": [
+          "core_anti_rotation",
+          "joint_health_isolation",
+          "hypertrophy_isolation"
+        ],
+        "target_ratios": {
+          "push_pull_ratio_min": 0.75,
+          "push_pull_ratio_max": 1.25,
+          "quads_hamstrings_ratio_min": 0.85,
+          "quads_hamstrings_ratio_max": 1.8,
+          "compound_sets_share_pct_min": 45.0,
+          "lower_body_volume_share_pct_min": 25.0
+        },
+        "session_structure_rules": "Kontrola kumulacji pracy tricepsa, bicepsa i przedniego aktonu barków (dostają pracę pośrednią 0.5 w dzień Klatka+Plecy oraz bezpośrednią 1.0 nazajutrz w dzień Barki+Ramiona). Kolejność w 3-dniowym bloku może wymagać korekty lub ścisłego limitowania objętości wyciskania nad głowę."
+      },
+      "pros": [
+        "Świetny bodziec dla ramion i boków barków dzięki dedykowanej sesji, w której te grupy są trenowane na świeżo przed zmęczeniem przez wyciskania i wiosłowania.",
+        "Naturalny potencjał superserii antagonistycznych w dniach Klatka+Plecy oraz Biceps+Triceps, co mocno podnosi gęstość sesji."
+      ],
+      "cons": [
+        "Poważny konflikt regeneracyjny stawów i mięśni ramion: w dzień Klatka+Plecy biceps i triceps/przedni bark pracują jako synergiści (0.5), a już w kolejnym dniu są bezpośrednio atakowane w dzień Barki+Ramiona (<24-36h przerwy).",
+        "Bardzo wysokie ryzyko przekroczenia MRV przedniego aktonu barków (front_delts > 16 serii frakcyjnych/tydz.) i zapalenia ścięgien łokcia.",
+        "Połączenie Klatki i Pleców w jednej sesji wymaga żelaznej kondycji i kontroli zmęczenia osiowego przed dniem Nóg."
+      ],
+      "common_user_mistakes": [
+        {
+          "mistake": "Wykonywanie ciężkiego OHP i licznych wyciskań dzień po dniu po treningu Klatka+Plecy.",
+          "physiological_consequence": "Przekroczenie MRV dla przedniego aktonu barków (wyciskania klatki + bezpośrednie wyciskanie nad głowę) oraz spadek siły przez niedoregenerowany triceps.",
+          "trigger_condition": "per_muscle_metrics.front_delts.weekly_sets_fractional > 16.0 or per_muscle_metrics.triceps.weekly_sets_fractional > 20.0"
+        },
+        {
+          "mistake": "Zbyt krótkie odstępy i realizacja Arnold Split 4 dni z rzędu lub 6 dni bez pilnowania regeneracji synergistów.",
+          "physiological_consequence": "Nakładające się mikrouszkodzenia stawu ramiennego i prostowników łokcia, gdy ciężki dzień Barki+Ramiona poprzedza kolejny dzień Klatka+Plecy bez przerwy.",
+          "trigger_condition": "same_muscle_lt_36h_violations >= 3"
+        },
+        {
+          "mistake": "Przeładowanie dnia Klatka+Plecy >28 seriami roboczymi, co obniża jakość ćwiczeń pleców i zmusza do ucinania końcówki sesji.",
+          "physiological_consequence": "Junk volume sesyjne i drastyczny spadek rekrutacji włókien grzbietu pod koniec sesji.",
+          "trigger_condition": "max_working_sets_in_single_session > 28 or last_exercise_truncation_rate >= 0.25"
+        }
+      ],
+      "red_flags_thresholds": {
+        "min_days_per_week": 5.0,
+        "max_days_per_week": 6.5,
+        "min_same_muscle_recovery_hours": 48,
+        "max_effective_sets_per_muscle_per_session": 10,
+        "max_session_duration_min": 90,
+        "max_working_sets_per_session": 26,
+        "max_session_axial_fatigue_load": 65,
+        "push_pull_max_ratio": 1.35,
+        "quads_hams_max_ratio": 2.2
+      }
+    },
+    {
+      "system_id": "bro_split",
+      "name": "Bro Split (1 partia / dzień — punkt odniesienia niskiej częstotliwości)",
+      "evaluation_priority": 8,
+      "role_in_engine": "Kontrprzykład niskiej częstotliwości (1x/tydz.) wykorzystywany do diagnozy junk volume sesyjnego i suboptymalnego MPS",
+      "detection_signature": {
+        "logic": "ALL",
+        "conditions": [
+          { "metric": "pct_sessions_single_bodypart_focus", "op": ">=", "value": 50.0 },
+          { "metric": "pct_sessions_full_body", "op": "<", "value": 20.0 },
+          { "metric": "pct_sessions_upper_only", "op": "<", "value": 25.0 }
+        ],
+        "expected_session_pattern": "Dedykowane sesje dla pojedynczych grup (Klatka / Plecy / Barki / Ramiona / Nogi), gdzie w jednej sesji 1-2 partie pochłaniają >= 80% wszystkich serii."
+      },
+      "ideal_frequency": {
+        "days_per_week_min": 4.0,
+        "days_per_week_max": 5.5,
+        "optimal_days_per_week": 5.0,
+        "min_recovery_hours_between_sessions": 24,
+        "min_recovery_hours_same_muscle": 144,
+        "weekly_distribution_pattern": "5 niezależnych jednostek partii w tygodniu — każda główna grupa trenowana bezpośrednio zaledwie 1 raz na 7 dni."
+      },
+      "target_user": {
+        "experience_level": "Zaawansowani kulturyści o ekstremalnie dużych obciążeniach roboczych wymagający 5-7 dni regeneracji lub osoby trenujące wyłącznie rekreacyjnie pod pompę mięśniową",
+        "primary_goals": ["hipertrofia izolowana z wysoką lokalną koncentracją", "punkt odniesienia do wykrywania błędów dystrybucji objętości"],
+        "constraints_fit": "Osoby preferujące 5 krótszych sesji skupionych na jednym regionie mimo niższej efektywności MPS."
+      },
+      "mandatory_requirements": {
+        "required_movement_patterns": [
+          "horizontal_push",
+          "vertical_push",
+          "horizontal_pull",
+          "vertical_pull",
+          "knee_dominant",
+          "hip_hinge"
+        ],
+        "auxiliary_movement_patterns": [
+          "core_anti_rotation",
+          "joint_health_isolation",
+          "hypertrophy_isolation"
+        ],
+        "target_ratios": {
+          "push_pull_ratio_min": 0.75,
+          "push_pull_ratio_max": 1.3,
+          "quads_hamstrings_ratio_min": 0.85,
+          "quads_hamstrings_ratio_max": 1.8,
+          "compound_sets_share_pct_min": 40.0,
+          "lower_body_volume_share_pct_min": 22.0
+        },
+        "session_structure_rules": "Konieczność bezwzględnego cięcia serii na jedną partię w pojedynczej sesji do limitu <= 9-10 jakościowych serii oraz utrzymywania osobnych, pełnych jednostek dla tyłu uda i przodu uda w dzień nóg."
+      },
+      "pros": [
+        "Maksymalna świeżość lokalna i koncentracja nerwowa na jednej grupie mięśniowej podczas danej sesji.",
+        "Niskie zmęczenie systemowe w dni małych partii (dzień Ramion lub Barków)."
+      ],
+      "cons": [
+        "Częstotliwość 1x/tydz. marnuje okno syntezy białek (MPS wygasa po 24-48h, pozostawiając 4-5 dni w tygodniu bez bezpośredniego bodźca).",
+        "Wysokie ryzyko jałowego junk volume: próba dobicia do 14-16 serii w skali tygodnia na jednej sesji oznacza przekroczenie produktywnego sufitu 8-10 serii/sesję.",
+        "Słabsze utrzymanie adaptacji techniczno-siłowych z powodu rzadkiej ekspozycji nerwowej (co 7 dni)."
+      ],
+      "common_user_mistakes": [
+        {
+          "mistake": "Upchnięcie 14-24 serii na klatkę lub plecy w jednym dniu w celu osiągnięcia MAV w skali tygodnia.",
+          "physiological_consequence": "Serie powyżej 9-10 w jednej sesji generują nieproporcjonalnie wysokie uszkodzenia mięśni i obrzęk przy minimalnym wzroście MPS (junk volume).",
+          "trigger_condition": "max_working_sets_same_muscle_single_session > 10"
+        },
+        {
+          "mistake": "Dublowanie 3-4 ćwiczeń o tym samym profilu oporu na jednej sesji (np. wyciskanie sztangi płasko + hantle płasko + maszyna płasko + Smith).",
+          "physiological_consequence": "Przeciążenie tych samych włókien i przyczepów bez nowego kąta stymulacji.",
+          "trigger_condition": "duplicate_resistance_profile_sessions_count >= 1"
+        },
+        {
+          "mistake": "Skrajna dysproporcja góra vs dół (4 dni góry ciała kontra 1 okrojony dzień nóg lub zupełne pomijanie nóg).",
+          "physiological_consequence": "Niewystarczająca objętość dolnej połowy ciała poniżej MV/MEV i brak balansu strukturalnego.",
+          "trigger_condition": "lower_body_volume_share_pct < 20.0"
+        }
+      ],
+      "red_flags_thresholds": {
+        "min_days_per_week": 4.0,
+        "max_days_per_week": 6.0,
+        "min_same_muscle_recovery_hours": 120,
+        "max_effective_sets_per_muscle_per_session": 10,
+        "max_session_duration_min": 85,
+        "max_working_sets_per_session": 22,
+        "max_session_axial_fatigue_load": 60,
+        "push_pull_max_ratio": 1.35,
+        "quads_hams_max_ratio": 2.2
+      }
+    },
+    {
+      "system_id": "strength_hybrid_531",
+      "name": "Hybryda Siłowa (5/3/1, Texas Method, GZCLP Siłowy)",
+      "evaluation_priority": 2,
+      "role_in_engine": "System ukierunkowany na maksymalną siłę 1RM, rekrutację nerwową i progresję procentową/falową głównych bojów",
+      "detection_signature": {
+        "logic": "ALL",
+        "conditions": [
+          { "metric": "compound_sets_share_pct", "op": ">=", "value": 65.0 },
+          { "metric": "pct_sets_low_rep_1_5", "op": ">=", "value": 35.0 },
+          { "metric": "covered_main_patterns_count", "op": ">=", "value": 4 }
+        ],
+        "expected_session_pattern": "Dominacja ciężkich bojów wielostawowych w zakresie 1-5 powtórzeń (Top-Set + Back-Off lub fale procentowe w stylu 5/3/1 i Texas Method) wspartych mniejszościowymi akcesoriami."
+      },
+      "ideal_frequency": {
+        "days_per_week_min": 3.0,
+        "days_per_week_max": 4.5,
+        "optimal_days_per_week": 4.0,
+        "min_recovery_hours_between_sessions": 24,
+        "min_recovery_hours_same_muscle": 48,
+        "weekly_distribution_pattern": "3-4 dni/tydz. (np. 5/3/1 z 1 głównym bojem/dzień + FSL/BBB lub Texas Method: Volume / Recovery / Intensity co 48h)."
+      },
+      "target_user": {
+        "experience_level": "Średniozaawansowani i zaawansowani ukierunkowani na wynik siłowy",
+        "primary_goals": ["wzrost siły maksymalnej (1RM)", "adaptacja wysokoprogowych jednostek motorycznych", "długofalowa periodyzacja bez losowego maxowania"],
+        "constraints_fit": "3-4 dni tygodniowo z możliwością odpoczynku 2.5-4 minut między głównymi seriami boju."
+      },
+      "mandatory_requirements": {
+        "required_movement_patterns": [
+          "horizontal_push",
+          "vertical_push",
+          "horizontal_pull",
+          "vertical_pull",
+          "knee_dominant",
+          "hip_hinge"
+        ],
+        "auxiliary_movement_patterns": [
+          "core_anti_rotation",
+          "unilateral",
+          "joint_health_isolation"
+        ],
+        "target_ratios": {
+          "push_pull_ratio_min": 0.65,
+          "push_pull_ratio_max": 1.15,
+          "quads_hamstrings_ratio_min": 0.85,
+          "quads_hamstrings_ratio_max": 1.6,
+          "compound_sets_share_pct_min": 65.0,
+          "lower_body_volume_share_pct_min": 30.0
+        },
+        "session_structure_rules": "Główny bój siłowy jako pierwsze ćwiczenie po pełnej rozgrzewce (zakres 1-5 powt. z zapasem 1-2 RIR poza seriami AMRAP), wsparty proporcją przyciągania >= 1:1.2 względem wyciskania oraz cyklicznym deloadem co 4-7 tygodni."
+      },
+      "pros": [
+        "Maksymalizuje adaptację nerwowo-mięśniową, synchronizację jednostek motorycznych i sztywność techniczną w bojach głównych.",
+        "Ustrukturyzowana matematyczna progresja (fale tygodniowe lub TM) skutecznie chroni przed chaosem doboru ćwiczeń (program hopping)."
+      ],
+      "cons": [
+        "Niskie zakresy (1-5 powt.) przy małej liczbie serii dają mniejszy wolumen efektywnych powtórzeń hipertroficznych dla ramion, boków barków i łydek bez akcesoriów typu BBB/T3.",
+        "Wysoki koszt osiowy (zwłaszcza w dniach objętościowych typu Texas Method 5x5) i ryzyko wypalenia stawowego przy zbyt agresywnym ciężarze startowym."
+      ],
+      "common_user_mistakes": [
+        {
+          "mistake": "Ignorowanie pracy przyciągającej i tyłu barków przy wysokim wolumenie ciężkiego wyciskania leżąc i OHP.",
+          "physiological_consequence": "Przewaga wypychania powyżej 1.25:1 przy dużych ciężarach prowadzi do niestabilności łopatki i kontuzji stożka rotatorów.",
+          "trigger_condition": "push_pull_ratio > 1.25 or compound_push_pull_ratio > 1.25"
+        },
+        {
+          "mistake": "Stałe dopychanie serii głównych do absolutnego upadku technicznego (RPE 9.5-10) bez deloadów.",
+          "physiological_consequence": "Załamanie formy technicznej, przeciążenie OUN i wielotygodniowy regres siły.",
+          "trigger_condition": "compound_sets_at_failure_ratio >= 0.65"
+        },
+        {
+          "mistake": "Zbyt mało izolacji hipertroficznych i brak objętości MEV/MAV dla partii niebędących priorytetem trójboju (łydki, bok barku, biceps).",
+          "physiological_consequence": "Spadek wielu grup pomocniczych poniżej progu wzrostu MEV mimo ciężkich bojów głównych.",
+          "trigger_condition": "per_muscle_metrics.side_delts.weekly_sets_fractional < 6.0 or per_muscle_metrics.calves.weekly_sets_fractional < 6.0"
+        },
+        {
+          "mistake": "Wykonywanie w tym samym dniu dwóch skrajnie osiowych bojów (ciężki przysiad 5x5 + ciężki martwy ciąg).",
+          "physiological_consequence": "Przeciążenie prostowników i gwałtowny spadek techniki ciągu przez wstępne zmęczenie centralne.",
+          "trigger_condition": "high_axial_lifts_in_session_max >= 2 and session_axial_fatigue_load_max >= 70"
+        }
+      ],
+      "red_flags_thresholds": {
+        "min_days_per_week": 2.8,
+        "max_days_per_week": 4.8,
+        "min_same_muscle_recovery_hours": 48,
+        "max_effective_sets_per_muscle_per_session": 8,
+        "max_session_duration_min": 105,
+        "max_working_sets_per_session": 24,
+        "max_session_axial_fatigue_load": 70,
+        "push_pull_max_ratio": 1.25,
+        "quads_hams_max_ratio": 2.0
+      }
+    }
+  ]
+}
