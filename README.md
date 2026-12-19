@@ -14,7 +14,7 @@ Polski analizator treningu siłowego z kopii zapasowej Strive. Otwórz stronę, 
 
 **Baza ćwiczeń i plan tygodnia** działa również bez kopii Strive. Wybierz dzień, wyszukaj ćwiczenie po polsku lub angielsku, dodaj je i ustaw własne cele. Zmień kolejność strzałkami. **Pobierz tydzień** zapisuje plan w Markdown. Nie służy on do importu do Strive. Zamknięcie okna planera zachowuje szkic w karcie. Odświeżenie strony, zamknięcie raportu lub zastąpienie otwartego pliku usuwa szkic.
 
-**Atlas techniki** zawiera osiem ilustrowanych wariantów. Możesz do niego przejść z ekranu startowego, bazy lub szczegółów ćwiczenia. [Opis doboru źródeł](TECHNIQUE.md) zawiera też znaczniki czasu. Filmy i strony autorów otwierają się w osobnej karcie dopiero na życzenie.
+**Atlas techniki** obejmuje wszystkie 67 ćwiczeń z planera. Wyszukaj nazwę po polsku lub angielsku i wybierz sprzęt. Karty zawierają po trzy ilustracje, opis faz, powrotu i uwagi o wykonaniu. Osiem kart ma też odnośniki do filmów. Możesz wejść z ekranu startowego, bazy lub szczegółów ćwiczenia. [Opis doboru źródeł](TECHNIQUE.md) zawiera też znaczniki czasu. Filmy i strony autorów otwierają się w osobnej karcie dopiero na życzenie.
 
 **Rozkład serii** obejmuje cały dziennik bez filtrów, do ostatniego datowanego wpisu. Rozwiń partię, żeby sprawdzić uwzględnione ćwiczenia i przejść do planera. Panel pokazuje osobno serie bezpośrednie i pomocnicze. Nie sumuj liczb z różnych wierszy, ponieważ jedno ćwiczenie może obejmować kilka partii. Luki w zapisie i nietypowe zmiany względem własnej historii to powody do sprawdzenia danych i celu planu. Nie da się wyznaczyć zdrowych proporcji sylwetki z liczby serii. Metoda, progi i źródła znajdują się pod tabelą.
 

@@ -107,10 +107,41 @@ async function run(browser) {
   await setView(390);
   await snap("phone-welcome");
   await click(".welcome-actions .tech-open");
-  assert.equal(await page.locator(".tech-directory button").count(), 8);
+  assert.equal(await page.locator(".tech-directory button").count(), 67);
+  await snap("atlas-mobile");
+  await page.fill("#techQuery", "spiecia");
+  await page.selectOption("#techGear", "cable");
+  assert.equal(await page.locator(".tech-directory button:visible").count(), 1);
+  await click('[data-tech="cable-crunch"]');
+  assert.equal(await page.locator("#techDialog a").count(), 2);
+  await click(".tech-home");
+  assert.equal(await page.inputValue("#techQuery"), "spiecia");
+  assert.equal(await page.inputValue("#techGear"), "cable");
+  await page.fill("#techQuery", "");
+  await page.selectOption("#techGear", "");
   await click('[data-tech="rdl"]');
   await snap("phone-technique");
   await page.keyboard.press("Escape");
+  await setView(320);
+  const narrowFailures = await page.evaluate(() => {
+    const atlas = window.StriveTechnique;
+    const dialog = document.querySelector("#techDialog");
+    const errors = [];
+    for (const guide of atlas.guides) {
+      atlas.open(guide.id);
+      if (
+        dialog.scrollWidth > dialog.clientWidth ||
+        [...dialog.querySelectorAll("svg")].some(
+          (svg) => !svg.getBBox().width || !svg.getBBox().height,
+        )
+      )
+        errors.push(guide.id);
+    }
+    dialog.close();
+    return errors;
+  });
+  assert.deepEqual(narrowFailures, []);
+  await setView(390);
   await click(".welcome-actions .lib-open");
   await page.fill("#libQuery", "bench press");
   await click('[data-lib-add="bench-press"]');
@@ -120,6 +151,34 @@ async function run(browser) {
   await setView(1366);
   await page.fill("#libQuery", "");
   await snap("planner");
+  assert.equal(await page.locator("#libResults [data-guide]").count(), 67);
+  const mismatches = await page.evaluate(() => {
+    const invalid = [];
+    for (const button of document.querySelectorAll(
+      "#libResults [data-guide]",
+    )) {
+      button.click();
+      const card = window.StriveTechnique.guides.find(
+        (g) => g.id === button.dataset.guide,
+      );
+      const dialog = document.querySelector("#techDialog");
+      const title = button
+        .closest(".lib-option")
+        .querySelector("strong").textContent;
+      if (
+        !dialog.open ||
+        dialog.querySelector("h2").textContent !== card.name ||
+        dialog.querySelectorAll(".tech-art svg").length !== 3 ||
+        window.StriveTechnique.match(title)?.id !== card.id ||
+        dialog.scrollWidth > dialog.clientWidth ||
+        dialog.innerHTML.includes("undefined")
+      )
+        invalid.push(title);
+      dialog.close();
+    }
+    return invalid;
+  });
+  assert.deepEqual(mismatches, []);
   await click('[data-guide="bench"]');
   assert.equal(await page.locator(".tech-art svg").count(), 3);
   await snap("technique");
