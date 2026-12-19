@@ -1,0 +1,168 @@
+/* Recent training volume, independent of dashboard filters. */
+.sb-panel {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  margin-bottom: 16px;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+.sb-panel summary {
+  list-style: none;
+  cursor: pointer;
+  min-height: 44px;
+}
+.sb-panel summary::-webkit-details-marker {
+  display: none;
+}
+.sb-panel summary:focus-visible {
+  outline: 3px solid var(--line-primary);
+  outline-offset: -3px;
+}
+.sb-panel > summary,
+.sb-method > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 700;
+}
+.sb-panel > summary {
+  padding: 16px 20px;
+  font-size: 13px;
+}
+.sb-panel > summary::after,
+.sb-method > summary::after {
+  content: "+";
+  text-align: center;
+  font-size: 20px;
+  color: var(--nav-active-text);
+  background: var(--nav-active-bg);
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 50%;
+}
+.sb-panel[open] > summary::after,
+.sb-method[open] > summary::after {
+  content: "−";
+}
+.sb-panel > summary small {
+  color: var(--nav-active-text);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 11px;
+}
+.sb-panel > summary strong {
+  display: block;
+  font-size: 19px;
+  margin: 3px 0;
+}
+.sb-panel > summary span span,
+.sb-panel .sb-head {
+  color: var(--muted);
+  font-weight: 500;
+}
+.sb-panel .sb-body {
+  border-top: 1px solid var(--border);
+  padding: 12px 20px;
+}
+.sb-panel p,
+.sb-panel ul {
+  margin: 8px 0;
+}
+.sb-panel ul {
+  padding-left: 20px;
+}
+.sb-panel .sb-alerts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 8px;
+  margin: 6px 0 16px;
+}
+.sb-panel article,
+.sb-panel .sb-note {
+  background: var(--surface-2);
+  border-radius: 12px;
+  padding: 14px;
+}
+.sb-panel article strong,
+.sb-panel a {
+  color: var(--nav-active-text);
+}
+.sb-panel .sb-head,
+.sb-row > summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 6px;
+  text-align: right;
+  font-weight: 650;
+  padding: 10px 6px;
+}
+.sb-panel .sb-head {
+  font-size: 12px;
+}
+.sb-panel .sb-head span:first-child,
+.sb-row > summary span:first-child {
+  text-align: left;
+}
+.sb-row,
+.sb-method {
+  border-top: 1px solid var(--border);
+}
+.sb-row > summary span:first-child::before {
+  content: "＋ ";
+  color: var(--nav-active-text);
+}
+.sb-row[open] > summary span:first-child::before {
+  content: "− ";
+}
+.sb-row > summary small {
+  display: inline-block;
+  background: var(--nav-active-bg);
+  color: var(--nav-active-text);
+  border-radius: 6px;
+  padding: 2px 6px;
+  margin-left: 4px;
+}
+.sb-row[open],
+.sb-row > summary:hover {
+  background: var(--surface-2);
+}
+.sb-panel .sb-detail {
+  padding: 0 12px 12px;
+}
+.sb-panel button {
+  white-space: normal;
+  text-align: left;
+  height: auto;
+  min-height: 44px;
+}
+.sb-method > summary {
+  margin-top: 6px;
+}
+.sb-method p {
+  max-width: 84ch;
+}
+@media (max-width: 550px) {
+  .sb-panel > summary,
+  .sb-panel .sb-body {
+    padding: 12px;
+  }
+  .sb-row > summary {
+    font-size: 13px;
+  }
+  .sb-panel .sb-head,
+  .sb-row > summary {
+    padding-inline: 0;
+  }
+  .sb-row > summary small {
+    margin-left: 0;
+  }
+  .sb-panel > summary strong {
+    font-size: 17px;
+  }
+}
