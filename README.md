@@ -10,6 +10,14 @@ Polski analizator treningu siłowego z kopii zapasowej Strive. Otwórz stronę, 
 - Raporty zapisane na dysku i zawartość schowka pozostają pod kontrolą użytkownika. Przejrzyj daty, nazwy i wyniki przed udostępnieniem. Przycisk **Kopiuj prompt** kopiuje sam tekst instrukcji. Aplikacja nie łączy się z usługami AI.
 - Nigdy nie umieszczaj prywatnego eksportu w repozytorium ani w katalogu `docs/`. Pliki dodane do GitHub Pages mogą być publiczne.
 
+## Planowanie i technika
+
+**Baza ćwiczeń i plan tygodnia** działa również bez kopii Strive. Wybierz dzień, wyszukaj ćwiczenie po polsku lub angielsku, dodaj je i ustaw własne cele. Zmień kolejność strzałkami. **Pobierz tydzień** zapisuje plan w Markdown. Nie służy on do importu do Strive. Zamknięcie okna planera zachowuje szkic w karcie. Odświeżenie strony, zamknięcie raportu lub zastąpienie otwartego pliku usuwa szkic.
+
+**Atlas techniki** zawiera osiem ilustrowanych wariantów. Możesz do niego przejść z ekranu startowego, bazy lub szczegółów ćwiczenia. [Opis doboru źródeł](TECHNIQUE.md) zawiera też znaczniki czasu. Filmy i strony autorów otwierają się w osobnej karcie dopiero na życzenie.
+
+**Rozkład serii** obejmuje cały dziennik bez filtrów, do ostatniego datowanego wpisu. Rozwiń partię, żeby sprawdzić uwzględnione ćwiczenia i przejść do planera. Panel pokazuje osobno serie bezpośrednie i pomocnicze. Nie sumuj liczb z różnych wierszy, ponieważ jedno ćwiczenie może obejmować kilka partii. Luki w zapisie i nietypowe zmiany względem własnej historii to powody do sprawdzenia danych i celu planu. Nie da się wyznaczyć zdrowych proporcji sylwetki z liczby serii. Metoda, progi i źródła znajdują się pod tabelą.
+
 ## Dwa źródła wskazówek
 
 **Treningi** obejmują zapisane sesje. Wybierz rutyny i daty. Skróty 4, 8 i 12 tygodni liczą się do najnowszego wpisu w wybranych rutynach, według lokalnej daty. W dzienniku mogą być także wpisy bez roboczych serii siłowych. Raport rozróżnia te liczby.

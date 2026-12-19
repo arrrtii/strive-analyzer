@@ -106,13 +106,51 @@ async function run(browser) {
   await snap("welcome");
   await setView(390);
   await snap("phone-welcome");
+  await click(".welcome-actions .tech-open");
+  assert.equal(await page.locator(".tech-directory button").count(), 8);
+  await click('[data-tech="rdl"]');
+  await snap("phone-technique");
+  await page.keyboard.press("Escape");
+  await click(".welcome-actions .lib-open");
+  await page.fill("#libQuery", "bench press");
+  await click('[data-lib-add="bench-press"]');
+  await click('button[data-view="plan"]');
+  await page.fill('#libRows [data-key="sets"]', "4");
+  await snap("phone-planner");
   await setView(1366);
+  await page.fill("#libQuery", "");
+  await snap("planner");
+  await click('[data-guide="bench"]');
+  assert.equal(await page.locator(".tech-art svg").count(), 3);
+  await snap("technique");
+  await page.keyboard.press("Escape");
+  assert(await shown("#libraryDialog"));
+  const planDownload = page.waitForEvent("download");
+  await click("#libExport");
+  assert.match(
+    fs.readFileSync(await (await planDownload).path(), "utf8"),
+    /4 × 8/,
+  );
+  await page.keyboard.press("Escape");
   await click("#welcomeKbBtn");
   assert.equal(await page.locator(".kb-card").count(), 8);
   await click("#backHome");
   await input("training.db", db);
   await waitForName("training.db");
   await snap("report");
+  await click(".sb-panel > summary");
+  assert.equal(await page.locator(".sb-row").count(), 15);
+  await click(".sb-row > summary");
+  await page
+    .locator(".sb-panel")
+    .evaluate((el) => el.scrollIntoView({ block: "start" }));
+  await snap("muscle-balance");
+  await click('.sb-detail [data-pick-muscle="chest"]');
+  assert.equal(await page.inputValue("#libMuscle"), "chest");
+  assert.equal(await page.inputValue('#libRows [data-key="sets"]'), "4");
+  await page.keyboard.press("Escape");
+  await click(".sb-panel > summary");
+  await page.evaluate(() => window.scrollTo(0, 0));
   assert.match(await page.innerText("#systemVerdictBody"), /Brak Pull/);
   assert.doesNotMatch(await page.innerText("#systemVerdictBody"), /9[.,]9:1/);
   await setView(320);
@@ -125,6 +163,9 @@ async function run(browser) {
   assert.match(await page.innerText("#advice h1"), /\+2,5 kg/);
   await click('[data-do="evidence"]');
   assert.match(await page.innerText("#exDetailBody h2"), /Bench Press/);
+  await click('#exDetailBody [data-tech="bench"]');
+  assert.match(await page.innerText("#techHeading"), /Wyciskanie/);
+  await page.keyboard.press("Escape");
   assert(await shown(".pt-dot"));
   await tab("overview");
   if (await shown("[data-do=next]")) await click("[data-do=next]");
@@ -162,6 +203,7 @@ async function run(browser) {
   await click("#filtersBtn");
   await click('[data-mode="templates"]');
   await snap("templates");
+  assert(!(await shown("#balancePanel")));
   assert.match(await page.innerText("#advice"), /symulacja/i);
   await click('[data-do="evidence"]');
   assert(!(await shown(".pt-dot")));
@@ -211,6 +253,8 @@ async function run(browser) {
   await first.waiting;
   await input("plan.json", Buffer.from(JSON.stringify(template)));
   await waitForName("plan.json");
+  assert.equal(await page.locator("#libraryDialog").count(), 0);
+  assert.equal(await page.locator(".sb-row").count(), 0);
   first.release();
   assert.match(await page.innerText("#kpiGrid"), /Plan <b>A<\/b>/);
   for (const id of ["dateFromInput", "dateToInput"])

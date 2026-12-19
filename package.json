@@ -2,7 +2,7 @@
   "name": "strive-analyzer",
   "private": true,
   "scripts": {
-    "test": "node --test tests/analytics.cjs tests/plan.cjs tests/recommendations.cjs tests/imports.cjs",
+    "test": "node --test tests/analytics.cjs tests/plan.cjs tests/recommendations.cjs tests/imports.cjs tests/library.cjs tests/technique.cjs tests/balance.cjs",
     "test:browser": "node tests/browser.cjs"
   },
   "devDependencies": {
