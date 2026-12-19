@@ -10,13 +10,15 @@ DOCS = Path(__file__).resolve().parent / "docs"
 ASSETS = {
     "index.html": "text/html; charset=utf-8",
     "styles.css": "text/css; charset=utf-8",
+    **{f"{name}.css": "text/css; charset=utf-8" for name in ("balance", "library", "technique")},
     "plates.svg": "image/svg+xml",
     "vendor/sql.js/sql-wasm.js": "application/javascript",
     "vendor/sql.js/sql-wasm.wasm": "application/wasm",
     "vendor/manrope/manrope-latin-ext-wght-normal.woff2": "font/woff2",
     "vendor/manrope/manrope-latin-wght-normal.woff2": "font/woff2",
     **{f"js/{name}.js": "application/javascript" for name in (
-        "app", "analytics", "parser", "import-worker", "recommendations", "storage"
+        "app", "analytics", "parser", "import-worker", "recommendations", "storage",
+        "balance", "library", "movement", "technique",
     )},
     **{f"data/{name}.json": "application/json" for name in (
         "engine_taxonomy", "rules_matrix", "systems_kb"
