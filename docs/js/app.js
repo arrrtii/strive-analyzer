@@ -227,6 +227,8 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
     $("emptyStateView").classList.add("hidden");
     updateManualDateToggle();
 
+    if (state.hasOpenedFile) window.StriveLibrary?.reset();
+    state.hasOpenedFile = true;
     initCompareDefaults();
     renderFilterBar();
     recomputeScopeAndRender();
