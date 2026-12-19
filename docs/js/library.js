@@ -321,7 +321,7 @@
     name,
     gear,
     tags: tags.split(" "),
-    technique,
+    technique: technique || id,
     aliases,
     unit,
     en: id.replaceAll("-", " "),
@@ -493,7 +493,7 @@
           <small>${equipment[ex.gear]} · ${ex.tags.map((t) => muscles[t]).join(" / ")}</small>
           <a href="${ex.url}" title="Opis ćwiczenia w StrengthLog (EN)" ${outside}>${ex.en} ↗</a>
           ${
-            ex.technique && window.StriveTechnique?.open
+              window.StriveTechnique?.has?.(ex.technique)
               ? `<button type="button" class="lib-guide" data-guide="${ex.technique}">Technika</button>`
               : ""
           }

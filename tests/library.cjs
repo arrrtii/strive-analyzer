@@ -45,9 +45,12 @@ test("filters intersect and search accepts Polish without accents and English sy
   assert.deepEqual(search("<script>"), []);
 });
 
-test("form guides are limited to exact supported variants", () => {
+test("each exercise has one distinct guide, preserving the original shortcuts", () => {
+  assert.equal(catalog.length, 67);
+  assert.equal(new Set(catalog.map((x) => x.technique)).size, catalog.length);
+  for (const ex of catalog.slice(8)) assert.equal(ex.technique, ex.id);
   const mapping = Object.fromEntries(
-    catalog.filter((x) => x.technique).map((x) => [x.id, x.technique]),
+    catalog.slice(0, 8).map((x) => [x.id, x.technique]),
   );
   assert.deepEqual(mapping, {
     "bench-press": "bench",
