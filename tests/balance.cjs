@@ -153,6 +153,55 @@ test("real analyzer mapping filters warm-ups and does not invent core series for
   assert.equal(m.issues[0].unknown, 1);
 });
 
+function weights(kg = 60) {
+  const sessions = Array.from({ length: 7 }, (_, i) => {
+    const ex = lift("chest", 2);
+    ex.workSets[0].weight = i ? 50 : kg;
+    ex.name = "<b>Bench</b>";
+    return {
+      ...session(i * 7, ex),
+      routineId: "routine",
+      name: "<b>Monday</b>",
+    };
+  });
+  return { sessions };
+}
+
+test("weight change requires matching recent first sets and six comparable observations", () => {
+  for (const kg of [60, 35]) {
+    const model = compute(weights(kg));
+    assert.equal(model.weights.length, 1);
+    assert.equal(model.weights[0].weight, kg);
+    assert.equal(model.weights[0].typical, 50);
+    assert.deepEqual(model.weights[0].labels, ["Klatka piersiowa"]);
+  }
+  const box = {};
+  render(box, weights());
+  assert.match(box.innerHTML, /Zmiana ciężaru/);
+  assert.doesNotMatch(box.innerHTML, /<b>Monday|<b>Bench/);
+  assert.deepEqual(compute(weights(55)).weights, []);
+});
+
+test("different lifts, repeats, gaps and uncertain weights cannot generate alerts", () => {
+  for (const change of [
+    (s) => (s.routineId = "other"),
+    (s, e) => (e.eid = "other"),
+    (s, e) => (e.workSets[0].reps = 3),
+    (s, e) => (e.workSets[0].weight = 0),
+    (s, e) => (e.isDeload = true),
+    (s, e) => (e.cls.isBodyweightDom = true),
+    (s, e) => e.setsRaw.push({ isOutlier: true }),
+    (s) => (s.startSec = time(14)),
+    (s) => (s.startSec = time(11)),
+    (s) => (s.startSec = null),
+  ]) {
+    const index = weights();
+    const target = index.sessions[1];
+    change(target, target.exercises[0]);
+    assert.deepEqual(compute(index).weights, []);
+  }
+});
+
 test("display escapes exercise names, never emits notes and links to the optional catalog", () => {
   const box = {
     innerHTML: "",

@@ -35,8 +35,81 @@
   const iso = (day) => new Date(day * DAY).toISOString().slice(0, 10);
   const median = (values) => {
     const sorted = [...values].sort((a, b) => a - b);
-    return (sorted[2] + sorted[3]) / 2; // exactly six previous weeks
+    return (sorted[2] + sorted[3]) / 2; // six observations
   };
+
+  // Compare matching first work sets, never kilograms across different lifts.
+  function weightChanges(entries, end, byId) {
+    const series = new Map();
+    for (const { session, day } of entries) {
+      if (end - day >= 56) break;
+      if (!session.routineId) continue;
+      for (const ex of session.exercises) {
+        if (
+          !ex.eid ||
+          ex.cls.isNonStrength ||
+          ex.cls.isBodyweightDom ||
+          ex.cls.isUnclassifiedFallback
+        )
+          continue;
+        const key = JSON.stringify([session.routineId, ex.eid]);
+        if (!series.has(key)) series.set(key, []);
+        const points = series.get(key);
+        const first = ex.workSets[0];
+        const usable =
+          !ex.isDeload &&
+          !ex.setsRaw.some((s) => s.isOutlier) &&
+          Number.isFinite(first?.weight) &&
+          first.weight > 0 &&
+          Number.isInteger(first.reps) &&
+          first.reps > 0;
+        // Ambiguous or repeated occurrences on a date cannot be a baseline.
+        if (points.at(-1)?.day === day) points.at(-1).usable = false;
+        else points.push({ day, first, usable, ex, session });
+      }
+    }
+    const changes = [];
+    for (const [recent, ...past] of series.values()) {
+      if (!recent.usable || end - recent.day >= 7) continue;
+      const { weight, reps } = recent.first;
+      const baseline = past.slice(0, 6);
+      if (
+        baseline.length !== 6 ||
+        baseline.some(
+          (p, i) =>
+            !p.usable ||
+            p.first.reps !== reps ||
+            (i ? baseline[i - 1] : recent).day - p.day >= 10,
+        )
+      )
+        continue;
+      const typical = median(baseline.map((p) => p.first.weight));
+      const deviation = median(
+        baseline.map((p) => Math.abs(p.first.weight - typical)),
+      );
+      const distance = Math.abs(weight - typical);
+      if (
+        distance < 2.5 ||
+        distance < 0.2 * typical ||
+        distance <= 3 * deviation
+      )
+        continue;
+      const labels = [...new Set(recent.ex.cls.directMuscles)]
+        .map((id) => byId.get(id)?.label)
+        .filter(Boolean);
+      if (labels.length)
+        changes.push({
+          labels,
+          exercise: recent.ex.name,
+          routine: recent.session.name,
+          date: iso(recent.day),
+          weight,
+          reps,
+          typical,
+        });
+    }
+    return changes;
+  }
 
   function compute(index) {
     const entries = [];
@@ -203,6 +276,7 @@
       days,
       sets,
       alerts,
+      weights: invalid ? [] : weightChanges(entries, end, byId),
       coverageReady,
       weeklyReady,
       priorAvailable,
@@ -237,7 +311,7 @@
     }
     if (signal.kind === "gap") {
       const suggestion = row.last?.direct ? escape(row.last.name) : row.example;
-      return `Brak przypisanych serii przez 28 dni. Dla porównania, ${signal.peer.toLowerCase()} mają ${signal.total} serii bezpośrednich.
+      return `Brak przypisanych serii przez 28 dni. Dla porównania · ${signal.peer} · serie bezpośrednie ${signal.total}.
         Sprawdź, czy w kopii są wszystkie treningi. Jeśli chcesz uwzględnić tę partię, rozważ ćwiczenie „${suggestion}”.
         Liczba serii obu partii może się różnić.`;
     }
@@ -313,9 +387,10 @@
       container.textContent = "Brak dat potrzebnych do porównania partii.";
       return;
     }
-    const { alerts, rows } = model;
-    const title = alerts.length
-      ? `Sprawdź · ${alerts[0].label}${alerts.length > 1 ? " +" + (alerts.length - 1) : ""}`
+    const { alerts, rows, weights } = model;
+    const count = alerts.length + weights.length;
+    const title = count
+      ? `Sprawdź · ${alerts[0]?.label || weights[0].labels.join(" / ")}${count > 1 ? " +" + (count - 1) : ""}`
       : model.coverageReady
         ? "Rozkład serii na partie"
         : "Rozkład serii · ograniczone dane";
@@ -325,6 +400,19 @@
         <span>${model.start} – ${model.end} · dni treningowe ${model.days} · serie robocze ${model.sets}</span></span></summary>
       <div class="sb-body">
         ${quality(model)}
+        ${
+          weights.length
+            ? `<div class="sb-alerts">${weights
+                .map(
+                  (w) => `<article>
+          <strong>${w.labels.join(" / ")} · Zmiana ciężaru</strong>
+          <p>${escape(w.routine)} · ${escape(w.exercise)} · ${w.date}. Pierwsza seria robocza przy ${w.reps} powt. · ${num(w.weight)} kg.
+          Mediana 6 poprzednich wykonań przy tej samej liczbie powtórzeń to ${num(w.typical)} kg.
+          Sprawdź wpis, jednostkę, sprzęt i cel sesji przed zmianą planu.</p></article>`,
+                )
+                .join("")}</div>`
+            : ""
+        }
         ${
           alerts.length
             ? `<div class="sb-alerts">${alerts
@@ -345,8 +433,13 @@
           Pokazujemy jego sumy, jeśli historia sięga początku okresu i każdy tydzień zawiera wpis siłowy. To nie gwarantuje kompletności.</p>
           <p>Model szacuje pracę z nazw i kategorii ćwiczeń. Porównujemy liczbę serii, bez przeliczania kilogramów między ruchami.
           Nie mierzymy rozwoju mięśni, symetrii sylwetki ani ryzyka urazu.</p>
-          <p><b>Reguły aplikacji</b> służą do szukania wpisów wartych sprawdzenia. Wymagamy zapisu siłowego w każdym tygodniu.
+          <p><b>Reguły aplikacji</b> służą do szukania wpisów wartych sprawdzenia. Dla porównania serii wymagamy zapisu siłowego w każdym tygodniu.
           Nieprzypisane serie, wartości odstające, powtórzone terminy sesji, lżejsze treningi lub brak dat ograniczają ocenę.</p>
+          <p>Ciężar sprawdzamy osobno. Ostatnie wykonanie w ciągu 7 dni porównujemy z 6 poprzednimi w oknie 56 dni.
+          Wymagamy tej samej rutyny, ćwiczenia i liczby powtórzeń pierwszej serii roboczej, różnych dni i odstępów poniżej 10 dni.
+          Pomijamy m.in. ruchy z masą ciała, lżejsze sesje oznaczone przy ćwiczeniu i niejednoznaczne wpisy.
+          Wyróżniamy różnicę co najmniej 2,5 kg i 20% mediany, większą od trzykrotności mediany bezwzględnych odchyleń.
+          Te umowne progi pomagają sprawdzić zapis. Zmiana ciężaru może być celowa.</p>
           <p>Brak obu rodzajów serii przez 4 tygodnie wyróżniamy, gdy ta partia miała serie bezpośrednie w co najmniej 3 z poprzednich 4 tygodni
           albo gdy druga partia ma serie bezpośrednie w co najmniej 3 ostatnich tygodniach spośród 4.
           Sprawdzamy klatkę i plecy, przód i tył uda oraz zginacze łokcia i triceps. To porównania orientacyjne.</p>
