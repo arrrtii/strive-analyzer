@@ -107,18 +107,44 @@ async function run(browser) {
   await setView(390);
   await snap("phone-welcome");
   await click(".welcome-actions .tech-open");
-  assert.equal(await page.locator(".tech-directory button").count(), 67);
+  assert.equal(await page.locator(".tech-directory button").count(), 100);
+  assert.equal(await page.locator(".tech-group").count(), 6);
   await snap("atlas-mobile");
+  await click('[data-tech-cat="core"]');
+  assert.equal(await page.locator(".tech-directory button:visible").count(), 12);
+  await click('[data-tech-cat=""]');
   await page.fill("#techQuery", "spiecia");
   await page.selectOption("#techGear", "cable");
   assert.equal(await page.locator(".tech-directory button:visible").count(), 1);
   await click('[data-tech="cable-crunch"]');
   assert.equal(await page.locator("#techDialog a").count(), 2);
+  assert.equal(await page.locator("#techDialog .tech-anim svg").count(), 1);
+  assert.equal(await page.locator("#techDialog .tech-muscles svg").count(), 1);
   await click(".tech-home");
   assert.equal(await page.inputValue("#techQuery"), "spiecia");
   assert.equal(await page.inputValue("#techGear"), "cable");
   await page.fill("#techQuery", "");
   await page.selectOption("#techGear", "");
+  await click('[data-tech-tab="body"]');
+  await page.locator('#techBodySvgWrap [data-muscle="lats_upper_back"] path').first().click();
+  assert.match(await page.innerText("#techBodyResults h3"), /Plecy/);
+  await snap("phone-body-picker");
+  await setView(1366);
+  await snap("body-picker");
+  await click('#techBodyResults [data-tech="chin-up"]');
+  const animBefore = await page.locator(".anim-stage").innerHTML();
+  await click('[data-anim="toggle"]');
+  await page.locator(".anim-scrub").fill("42");
+  await page.locator(".anim-scrub").dispatchEvent("input");
+  const animMid = await page.locator(".anim-stage").innerHTML();
+  assert.notEqual(animBefore, animMid);
+  await click('[data-anim-speed="0.5"]');
+  await snap("technique-chinup");
+  await click(".tech-home");
+  assert.match(await page.innerText("#techBodyResults h3"), /Plecy/);
+  await click('[data-tech-tab="catalog"]');
+  await snap("atlas-desktop");
+  await setView(390);
   await click('[data-tech="rdl"]');
   await snap("phone-technique");
   await page.keyboard.press("Escape");
@@ -131,6 +157,8 @@ async function run(browser) {
       atlas.open(guide.id);
       if (
         dialog.scrollWidth > dialog.clientWidth ||
+        !dialog.querySelector(".tech-anim svg") ||
+        !dialog.querySelector(".tech-muscles svg") ||
         [...dialog.querySelectorAll("svg")].some(
           (svg) => !svg.getBBox().width || !svg.getBBox().height,
         )
@@ -150,8 +178,17 @@ async function run(browser) {
   await snap("phone-planner");
   await setView(1366);
   await page.fill("#libQuery", "");
+  await page.selectOption("#libCategory", "core");
+  assert.equal(await page.locator("#libResults .lib-option").count(), 12);
+  await page.selectOption("#libCategory", "");
+  await click("#libBodyToggle");
+  await page.locator('#libBodyPanel [data-muscle="chest"] path').first().click();
+  assert.equal(await page.inputValue("#libMuscle"), "chest");
+  await snap("planner-body");
+  await click('[data-action="clear-muscle"]');
+  await click("#libBodyToggle");
   await snap("planner");
-  assert.equal(await page.locator("#libResults [data-guide]").count(), 67);
+  assert.equal(await page.locator("#libResults [data-guide]").count(), 100);
   const mismatches = await page.evaluate(() => {
     const invalid = [];
     for (const button of document.querySelectorAll(
@@ -169,6 +206,8 @@ async function run(browser) {
         !dialog.open ||
         dialog.querySelector("h2").textContent !== card.name ||
         dialog.querySelectorAll(".tech-art svg").length !== 3 ||
+        dialog.querySelectorAll(".tech-muscles svg").length !== 1 ||
+        dialog.querySelectorAll(".tech-anim svg").length !== 1 ||
         window.StriveTechnique.match(title)?.id !== card.id ||
         dialog.scrollWidth > dialog.clientWidth ||
         dialog.innerHTML.includes("undefined")
