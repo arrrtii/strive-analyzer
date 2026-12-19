@@ -180,13 +180,16 @@
         "logic": "ALL",
         "clauses": [
           { "metric": "per_muscle_metrics.front_delts.weekly_sets_fractional", "op": ">", "value_ref": "muscle_groups.front_delts.mrv_sets" },
-          { "metric": "scope_metrics.front_delt_to_rear_delt_ratio", "op": ">", "value": 1.8 }
+          { "logic": "ANY", "clauses": [
+            { "metric": "scope_metrics.front_delt_to_rear_delt_ratio", "op": ">", "value": 1.8 },
+            { "metric": "scope_metrics.front_delt_to_rear_delt_ratio", "op": "==", "value": null }
+          ] }
         ]
       },
       "suppresses_rules": [],
       "suppression_scope": "global",
       "physiology_basis": "Każde wyciskanie na klatkę piersiową dokłada 0.5 serii na przedni akton barku; dodanie wysokiego wolumenu OHP przeładowuje przedni bark przy zaniedbanym tylnym aktonie.",
-      "message_template": "Kumulacja obciążenia przedniego aktonu barków: {{front_delts_weekly_fractional}} serii frakc./tydz. (MRV = {{front_delts_mrv_sets}}) i dysproporcja przód:tył = {{front_delt_to_rear_delt_ratio}}:1.",
+      "message_template": "Serie frakcyjne na tydzień — przód barków: {{front_delts_weekly_fractional}} (MRV = {{front_delts_mrv_sets}}), tył barków: {{rear_delts_weekly_fractional}}.",
       "actionable_fix": "Usuń bezpośrednie wznosy przodem, ogranicz OHP do jednego dnia lub zamień część wyciskań skośnych na rozpiętki oraz dodaj pracę na tył barku."
     },
     {
@@ -239,15 +242,21 @@
       "conditions": {
         "logic": "ALL",
         "clauses": [
-          { "metric": "scope_metrics.push_pull_ratio", "op": ">", "value": 1.45 },
+          { "logic": "ANY", "clauses": [
+            { "metric": "scope_metrics.push_pull_ratio", "op": ">", "value": 1.45 },
+            { "logic": "ALL", "clauses": [
+              { "metric": "scope_metrics.push_sets", "op": ">", "value": 0 },
+              { "metric": "scope_metrics.pull_sets", "op": "==", "value": 0 }
+            ] }
+          ] },
           { "metric": "scope_metrics.total_working_sets", "op": ">=", "value": 12 }
         ]
       },
       "suppresses_rules": ["POS_IDEAL_STRUCTURAL_RATIOS", "BIO_COMPOUND_PUSH_PULL_MASKED_BY_CURLS"],
       "suppression_scope": "global",
-      "physiology_basis": "Przewaga ruchów wypychających powyżej 1.45:1 skraca mięśnie piersiowe i rotatory wewnętrzne, prowadząc do protrakcji łopatek i konfliktu podbarkowego.",
-      "message_template": "Dysproporcja strukturalna Push:Pull = {{push_pull_ratio}}:1 (przekroczony bezpieczny próg 1.45:1).",
-      "actionable_fix": "Zwiększ liczbę serii wiosłowania poziomego, ściągania drążka oraz odwrotnych rozpiętek tak, aby zbić proporcję do zakresu 1:1–1:1.2."
+      "physiology_basis": "Reguła porównuje serie wypychania z przyciąganiem. Włącza się przy braku przyciągania lub gdy liczba serii wypychania przekracza 145% liczby serii przyciągania. Wynik zależy od wybranych rutyn.",
+      "message_template": "Przewaga wypychania w wybranym zakresie. Serie Push: {{push_sets}}, serie Pull: {{pull_sets}}.",
+      "actionable_fix": "Sprawdź, czy filtr obejmuje też dni przyciągania. Jeśli widzisz cały plan, rozważ dodanie wiosłowania lub ściągania drążka."
     },
     {
       "rule_id": "BIO_COMPOUND_PUSH_PULL_MASKED_BY_CURLS",
@@ -260,14 +269,20 @@
         "logic": "ALL",
         "clauses": [
           { "metric": "scope_metrics.push_pull_ratio", "op": "<=", "value": 1.45 },
-          { "metric": "scope_metrics.compound_push_pull_ratio", "op": ">", "value": 1.55 },
+          { "logic": "ANY", "clauses": [
+            { "metric": "scope_metrics.compound_push_pull_ratio", "op": ">", "value": 1.55 },
+            { "logic": "ALL", "clauses": [
+              { "metric": "scope_metrics.compound_push_sets", "op": ">", "value": 0 },
+              { "metric": "scope_metrics.compound_pull_sets", "op": "==", "value": 0 }
+            ] }
+          ] },
           { "metric": "scope_metrics.total_working_sets", "op": ">=", "value": 12 }
         ]
       },
       "suppresses_rules": ["POS_IDEAL_STRUCTURAL_RATIOS"],
       "suppression_scope": "global",
       "physiology_basis": "Izolowane uginania na biceps wyrównują statystykę Pull:Push na papierze, ale nie zastępują retraktorów łopatki (równoległoboczne, czworoboczny, najszerszy) chroniących barki przed ciężkimi wyciskaniami.",
-      "message_template": "Ukryta dysproporcja wielostawowa: ogólne Push:Pull wygląda na równe ({{push_pull_ratio}}:1), ale w bojach złożonych wypychanie dominuje {{compound_push_pull_ratio}}:1.",
+      "message_template": "Wszystkie serie — Push: {{push_sets}}, Pull: {{pull_sets}}. Tylko ćwiczenia wielostawowe — Push: {{compound_push_sets}}, Pull: {{compound_pull_sets}}.",
       "actionable_fix": "Zamień część izolacji bicepsa lub dodatkowych wyciskań na wiosłowania poziome z pełną retrakcją łopatki."
     },
     {
@@ -280,14 +295,17 @@
       "conditions": {
         "logic": "ALL",
         "clauses": [
-          { "metric": "scope_metrics.quads_hamstrings_ratio", "op": ">", "value": 2.2 },
+          { "logic": "ANY", "clauses": [
+            { "metric": "scope_metrics.quads_hamstrings_ratio", "op": ">", "value": 2.2 },
+            { "metric": "scope_metrics.quads_hamstrings_ratio", "op": "==", "value": null }
+          ] },
           { "metric": "per_muscle_metrics.quads.weekly_sets_fractional", "op": ">=", "value": 6.0 }
         ]
       },
       "suppresses_rules": ["POS_IDEAL_STRUCTURAL_RATIOS"],
       "suppression_scope": "global",
       "physiology_basis": "Mięśnie kulszowo-goleniowe hamują przednie przesunięcie kości piszczelowej względem udowej; ich zaniedbanie przy dużym wolumenie czworogłowych zwiększa obciążenie więzadła ACL.",
-      "message_template": "Dysproporcja przód vs tył uda (Quads:Hams = {{quads_hamstrings_ratio}}:1 przy {{quads_weekly_fractional}} seriach na czworogłowe).",
+      "message_template": "Przewaga ćwiczeń na przód uda. Serie frakcyjne na tydzień — czworogłowe: {{quads_weekly_fractional}}, dwugłowe: {{hamstrings_weekly_fractional}}.",
       "actionable_fix": "Dodaj 3–4 serie uginania nóg siedząc/leżąc (Leg Curl) lub RDL ze sztangą/hantlami, aby zejść poniżej proporcji 1.8:1."
     },
     {
@@ -456,7 +474,7 @@
           { "metric": "scope_metrics.raw_span_days", "op": ">=", "value": 21 },
           { "metric": "per_exercise_metrics[ex].sessions_count", "op": ">=", "value": 3 },
           { "metric": "per_exercise_metrics[ex].e1rm_slope_4w", "op": "<=", "value": -1.5 },
-          { "metric": "scope_metrics.gaps_over_10d_count", "op": "==", "value": 0 }
+          { "metric": "scope_metrics.recent_gaps_4w", "op": "==", "value": 0 }
         ]
       },
       "suppresses_rules": [],
@@ -1084,14 +1102,14 @@
       "conditions": {
         "logic": "ANY",
         "clauses": [
-          { "metric": "scope_metrics.gaps_over_10d_count", "op": ">=", "value": 1 },
+          { "metric": "scope_metrics.recent_gaps_4w", "op": ">=", "value": 1 },
           { "metric": "scope_metrics.days_since_last_session", "op": ">", "value": 14.0 }
         ]
       },
       "suppresses_rules": ["PROG_STRENGTH_REGRESSION", "FAT_MISSING_DELOAD_ON_REGRESSION"],
       "suppression_scope": "global",
       "physiology_basis": "Przerwa powyżej 10–14 dni (choroba, wyjazd, roztrenowanie) powoduje przejściowy spadek gotowości nerwowej na pierwszej sesji powrotowej, co nie jest wadą samego planu.",
-      "message_template": "Wykryto długie przerwy >= 10 dni ({{gaps_over_10d_count}}x, maks. przerwa {{max_gap_days}} dni; {{days_since_last_session}} dni od ostatniej sesji) — sesje powrotowe wykluczone z oceny regresu.",
+      "message_template": "Powroty po przerwie ≥ 10 dni w ostatnich 4 tygodniach: {{recent_gaps_4w}}. Od ostatniego treningu do końca okresu: {{days_since_last_session}} dni. Ocena regresu jest ograniczona.",
       "actionable_fix": "Po przerwie >14 dni wróć przez 1–2 sesje z zapasem ciężaru -10%, zanim ocenisz realny trend siłowy planu."
     },
     {

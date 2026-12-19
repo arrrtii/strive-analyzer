@@ -68,9 +68,9 @@
   };
 
   function setEngineConfig(cfg) {
-    if (cfg && cfg.taxonomy) engineConfig.taxonomy = cfg.taxonomy;
-    if (cfg && cfg.kb) engineConfig.kb = cfg.kb;
-    if (cfg && cfg.rulesMatrix) engineConfig.rulesMatrix = cfg.rulesMatrix;
+    for (const key of Object.keys(engineConfig)) {
+      if (cfg && Object.prototype.hasOwnProperty.call(cfg, key)) engineConfig[key] = cfg[key];
+    }
   }
 
   function getTaxonomy() {
@@ -153,6 +153,25 @@
     return `${yyyy}-${mm}-${dd} ${hh}:${mi}`;
   }
 
+  // Calendar windows are inclusive dates in the viewer's time zone. Never
+  // subtract 24 hours to move between adjacent local midnights (DST).
+  function localDay(date, offset = 0) {
+    const d = new Date(date + "T12:00:00");
+    d.setDate(d.getDate() + offset);
+    return fmtDate(d.getTime() / 1000);
+  }
+
+  function dayCount(from, to) {
+    return 1 + (Date.parse(to) - Date.parse(from)) / 86400000;
+  }
+
+  function quickDateWindow(index, routineNames, days) {
+    const names = routineNames == null ? null : new Set(routineNames);
+    const latest = index.sessions.findLast(s => s.startSec > 0 && (!names || names.has(s.name)));
+    if (!latest || !(days > 0)) return { dateFrom: null, dateTo: null };
+    return { dateFrom: localDay(latest.date, 1 - days), dateTo: latest.date };
+  }
+
   function fmtNum(x) {
     if (x === null || x === undefined) return "?";
     const n = Number(x);
@@ -182,15 +201,35 @@
     return w * (1 + r / 30);
   }
 
-  function effectiveBodyweightLoad(exObj, loggedWeight, defaultBwKg) {
-    const w = Number(loggedWeight || 0);
-    const bw = Number(defaultBwKg || 75);
-    const cat = String((exObj && exObj.category) || "").toLowerCase();
-    if (w <= 0) return bw;
-    if (cat === "bodyweight" && w >= Math.max(40, 0.55 * bw)) {
-      return w;
+  // A bodyweight entry may mean either total or added kg. Do not invent a
+  // 75 kg baseline, or use a future measurement to reinterpret earlier sets.
+  function sessionMetric(sets, cls, category, measuredKg) {
+    const bodyweight = cls.isBodyweightDom;
+    const unweighted = bodyweight && sets.every(ws => !ws.weight);
+    const added = ["weightedBodyweight", "weigtedBodyweight"].includes(category);
+    const plainBW = category === "bodyweight";
+    const repsOnly = unweighted || (plainBW && measuredKg && sets.every(ws => !ws.weight || ws.weight === measuredKg));
+    const load = ws => {
+      if (!bodyweight) return ws.weight > 0 ? ws.weight : null;
+      if (added && measuredKg && ws.weight >= 0) return measuredKg + ws.weight;
+      return null;
+    };
+    const measurable = !repsOnly && sets.every(ws => load(ws) > 0);
+    const metricType = repsOnly ? "reps" : measurable ? "e1rm" : "unknown";
+    let best = sets[0], metric = null, volumeLoad = 0;
+    for (const ws of sets) {
+      const value = measurable ? calcE1rm(load(ws), ws.reps) : ws.reps;
+      if (value > metric || (value === metric && ws.weight > best.weight)) {
+        best = ws;
+        metric = value;
+      }
+      if (measurable) volumeLoad += load(ws) * ws.reps;
     }
-    return bw + w;
+    return {
+      metricType, metric: metricType === "unknown" ? null : roundTo(metric, 2),
+      volumeLoad: measurable ? roundTo(volumeLoad, 1) : null,
+      topWeight: best.weight, topReps: best.reps,
+    };
   }
 
   function median(nums) {
@@ -210,14 +249,13 @@
     return ex.name_en || ex.name_pl || `Ex_${eid}`;
   }
 
-  function splitSets(rawSets, warmupCfg) {
+  function splitSets(rawSets, warmupCfg, hardMaxW) {
     const ratioCutoff = (warmupCfg && warmupCfg.max_weight_ratio_vs_session_top_set) || 0.60;
     const maxIdx = ((warmupCfg && warmupCfg.max_set_position_1_indexed) || 2) - 1;
     const minHeavier = (warmupCfg && warmupCfg.require_min_heavier_working_sets) || 2;
     const rpeCut = (warmupCfg && warmupCfg.optional_rpe_cutoff) || 5.0;
 
-    const nonWarm = rawSets.filter((s) => s.type !== "warmup" && Number(s.reps || 0) > 0);
-    const maxW = nonWarm.reduce((mx, s) => Math.max(mx, Number(s.weight || 0)), 0);
+    const eligible = s => s.type !== "warmup" && Number(s.reps) > 0 && Number(s.weight || 0) <= hardMaxW;
 
     return rawSets.map((s, idx) => {
       const w = s.weight !== null && s.weight !== undefined ? Number(s.weight) : null;
@@ -225,12 +263,11 @@
       const isMarkedW = s.type === "warmup";
       let isHiddenW = false;
 
-      if (!isMarkedW && idx <= maxIdx && nonWarm.length >= minHeavier + 1 && Number(s.reps || 0) > 0) {
-        if (maxW > 0 && w !== null && w > 0 && w <= ratioCutoff * maxW) {
-          isHiddenW = true;
-        } else if (rpe !== null && rpe > 0 && rpe < rpeCut && rawSets.slice(idx + 1).some((n) => Number(n.weight || 0) >= (w || 0) && Number(n.rpe || 7) >= 6.5)) {
-          isHiddenW = true;
-        }
+      if (idx <= maxIdx && eligible(s)) {
+        const later = rawSets.slice(idx + 1).filter(eligible);
+        const heavier = later.filter(n => w > 0 && w <= ratioCutoff * Number(n.weight));
+        const harder = later.filter(n => Number(n.weight || 0) >= (w || 0) && Number(n.rpe) >= 6.5);
+        isHiddenW = heavier.length >= minHeavier || (rpe > 0 && rpe < rpeCut && harder.length >= minHeavier);
       }
       return { raw: s, isMarkedW, isEffW: isMarkedW || isHiddenW, isHiddenW };
     });
@@ -413,7 +450,7 @@
     if (bpTokens.includes("shoulders")) {
       return { categoryId: "side_delt_isolation", profileSubtype: "side_delt_abduction" };
     }
-    return { categoryId: "core_anti_rotation", profileSubtype: "other", isUnclassifiedFallback: true };
+    return { categoryId: "unmapped", profileSubtype: "other", isUnclassifiedFallback: true };
   }
 
   function classifyExercise(exObj, catMap) {
@@ -426,7 +463,7 @@
     const countDoubleVolume = Boolean(Number(exObj.count_double_volume || 0) === 1);
     const resolved = resolveCategoryId(exObj, name, bpTokens, pat, isUnilateral);
     const { categoryId, profileSubtype, isUnclassifiedFallback, isNonStrength } = resolved;
-    const cat = catMap.get(categoryId) || catMap.values().next().value;
+    const cat = catMap.get(categoryId) || {};
 
     const isBodyweightDom = Boolean(
       exObj.category === "bodyweight" ||
@@ -439,16 +476,16 @@
 
     const directMuscles = cat.direct_muscles_1_0 || [];
     const synergistMuscles = cat.synergist_muscles_0_5 || [];
-    const primaryMuscle = directMuscles[0] || "abs_core";
+    const primaryMuscle = directMuscles[0] || "unmapped";
     const isLowerRegion = directMuscles.some((m) => ["quads", "hamstrings", "glutes", "calves", "erector_spinae"].includes(m));
     const isCoreRegion = cat.primary_pattern_id === "core_anti_rotation";
     const region = isCoreRegion ? "core" : (isLowerRegion ? "lower" : "upper");
 
-    const patternIds = [cat.primary_pattern_id];
+    const patternIds = cat.primary_pattern_id ? [cat.primary_pattern_id] : [];
     for (const ap of cat.auxiliary_pattern_ids || []) {
       if (!patternIds.includes(ap)) patternIds.push(ap);
     }
-    if (isUnilateral && !patternIds.includes("unilateral")) patternIds.push("unilateral");
+    if (!isUnclassifiedFallback && isUnilateral && !patternIds.includes("unilateral")) patternIds.push("unilateral");
 
     return {
       categoryId,
@@ -459,8 +496,8 @@
       directMuscles,
       synergistMuscles,
       isCompound: Boolean(cat.is_compound),
-      axialScore: Number(cat.axial_fatigue_1_to_5 || 1),
-      sfrScore: Number(cat.sfr_1_to_5 || 4),
+      axialScore: isUnclassifiedFallback ? 0 : Number(cat.axial_fatigue_1_to_5 || 1),
+      sfrScore: isUnclassifiedFallback ? 0 : Number(cat.sfr_1_to_5 || 4),
       isAxialHeavy: Number(cat.axial_fatigue_1_to_5 || 1) >= 4,
       isUnilateral,
       countDoubleVolume,
@@ -468,7 +505,7 @@
       isNonStrength: Boolean(isNonStrength),
       pushOrPull: cat.push_pull_direction === "neutral" ? null : cat.push_pull_direction,
       region,
-      resistanceProfile: profileSubtype,
+      resistanceProfile: isUnclassifiedFallback ? "unmapped:" + exObj.id : profileSubtype,
       isUnclassifiedFallback: Boolean(isUnclassifiedFallback),
       buckets: directMuscles,
     };
@@ -479,6 +516,7 @@
     const catMap = new Map(tax.categories.map((c) => [c.category_id, c]));
     const warmupCfg = tax.constants.hidden_warmup_detection;
     const outlierCfg = tax.constants.outlier_detection || {};
+    const hardMaxW = outlierCfg.hard_max_weight_kg || 450.0;
 
     const exMap = new Map((raw.exercises || []).map((e) => [String(e.id), e]));
     const routinesMap = new Map((raw.routines || []).map((r) => [String(r.id), r]));
@@ -561,13 +599,14 @@
     const rawE1rmByEx = new Map();
     for (const rel of raw.routine_exercise_logs || []) {
       const eid = String(rel.exercise_id);
-      const tagged = splitSets(setsByRel.get(String(rel.id)) || [], warmupCfg);
+      const tagged = splitSets(setsByRel.get(String(rel.id)) || [], warmupCfg, hardMaxW);
       for (const item of tagged) {
         if (item.isEffW) continue;
         const w = item.raw.weight;
         const r = item.raw.reps;
         const wNum = w !== null && w !== undefined ? Number(w) : 0;
         const rNum = r !== null && r !== undefined ? Number(r) : 0;
+        if (wNum > hardMaxW) continue;
         if (wNum > 0) {
           if (!rawWeightsByEx.has(eid)) rawWeightsByEx.set(eid, []);
           rawWeightsByEx.get(eid).push(wNum);
@@ -586,7 +625,6 @@
     const minMedianSets = outlierCfg.min_sets_required_for_median_baseline || 4;
     const wMult = outlierCfg.weight_multiplier_vs_exercise_median || 2.3;
     const minAbsW = outlierCfg.min_absolute_weight_for_multiplier_check_kg || 15.0;
-    const hardMaxW = outlierCfg.hard_max_weight_kg || 450.0;
     const rMult = outlierCfg.reps_multiplier_vs_exercise_median || 3.0;
     const minAbsR = outlierCfg.min_absolute_reps_for_outlier_check || 35;
     const typoMaxMedR = outlierCfg.weighted_rep_typo_max_median_reps || 12;
@@ -618,23 +656,7 @@
       }));
 
     const bwPoints = measurements.filter((m) => Number(m.weight || 0) > 0);
-    const prBwPoints = [...(raw.personal_records || [])]
-      .filter((pr) => Number(pr.bodyweight_kg || 0) > 0)
-      .sort((a, b) => (toSec(a.achieved_at) || 0) - (toSec(b.achieved_at) || 0));
-    const loggedBwSetWeights = [];
-    for (const rel of raw.routine_exercise_logs || []) {
-      const exDef = exMap.get(String(rel.exercise_id)) || {};
-      if (String(exDef.category || "").toLowerCase() !== "bodyweight") continue;
-      for (const s of setsByRel.get(String(rel.id)) || []) {
-        const w = Number(s.weight || 0);
-        if (s.type !== "warmup" && w >= 40 && w <= 220) loggedBwSetWeights.push(w);
-      }
-    }
-    const defaultBwKg = bwPoints.length
-      ? Number(bwPoints[bwPoints.length - 1].weight)
-      : (prBwPoints.length
-        ? Number(prBwPoints[prBwPoints.length - 1].bodyweight_kg)
-        : (loggedBwSetWeights.length ? roundTo(median(loggedBwSetWeights), 1) : 75));
+    const defaultBwKg = bwPoints.length ? Number(bwPoints.at(-1).weight) : null;
 
     const routineMetaMap = new Map();
     const sessions = [];
@@ -676,7 +698,7 @@
         const exObj = exMap.get(eid) || {};
         const ename = exLabel(exMap, eid);
         const cls = classifyExercise(exObj, catMap);
-        const tagged = splitSets(setsByRel.get(String(rel.id)) || [], warmupCfg);
+        const tagged = splitSets(setsByRel.get(String(rel.id)) || [], warmupCfg, hardMaxW);
         const medW = medWeightByEx.get(eid) || null;
         const medR = medRepsByEx.get(eid) || null;
         const medE1 = medE1rmByEx.get(eid) || null;
@@ -741,6 +763,7 @@
         const exNotesList = notesByLogEx.get(String(rel.id)) || [];
 
         sessExercises.push({
+          logId: String(rel.id),
           eid,
           name: ename,
           cls,
@@ -754,37 +777,10 @@
         });
       }
 
-      // Compute template completion stats for INT_TEMPLATE_SET_TRUNCATION
-      const tplList = reByRoutine.get(rid) || [];
-      let plannedSetsTotal = null;
-      let truncatedLastStation = false;
-      if (tplList.length >= 3) {
-        let pSum = 0;
-        const loggedByEid = new Map();
-        for (const se of sessExercises) {
-          loggedByEid.set(se.eid, (loggedByEid.get(se.eid) || 0) + se.workSets.length);
-        }
-        const stationStats = [];
-        for (const rex of tplList) {
-          const tCls = classifyExercise(exMap.get(String(rex.exercise_id)) || {}, catMap);
-          if (tCls.isNonStrength) continue;
-          const pSets = (tplSetsByRe.get(String(rex.id)) || []).filter((ts) => ts.type !== "warmup").length;
-          if (pSets > 0) {
-            pSum += pSets;
-            stationStats.push({ eid: String(rex.exercise_id), planned: pSets, actual: loggedByEid.get(String(rex.exercise_id)) || 0 });
-          }
-        }
-        if (pSum >= 4 && stationStats.length >= 3) {
-          plannedSetsTotal = pSum;
-          const lastSt = stationStats[stationStats.length - 1];
-          const earlier = stationStats.slice(0, -1);
-          const earPlan = earlier.reduce((a, b) => a + b.planned, 0);
-          const earAct = earlier.reduce((a, b) => a + b.actual, 0);
-          if (lastSt.planned >= 2 && earPlan > 0 && earAct / earPlan >= 0.8 && lastSt.actual < 0.5 * lastSt.planned) {
-            truncatedLastStation = true;
-          }
-        }
-      }
+      // Strive provides the current editable template, not the prescription
+      // in force on this date. Preserve the journal without inferring adherence.
+      const plannedSetsTotal = null;
+      const truncatedLastStation = null;
 
       sessions.push({
         id: String(rl.id),
@@ -854,18 +850,6 @@
       addPreset("CORE_ROUTINES", "Stałe rutyny (≥3 sesje)", coreRoutines);
     }
 
-    // Index all strength exercises used anywhere in logs or templates so advice can suggest patient's own exercises
-    const knownExStats = new Map();
-    for (const s of sessions) {
-      for (const ex of s.exercises) {
-        if (ex.cls.isNonStrength) continue;
-        if (!knownExStats.has(ex.eid)) {
-          knownExStats.set(ex.eid, { eid: ex.eid, name: ex.name, cls: ex.cls, count: 0 });
-        }
-        knownExStats.get(ex.eid).count += 1;
-      }
-    }
-
     // Build audit-ready routine templates (from Strive `routines` + `routine_exercises` + `routine_exercise_sets`)
     const templateRoutines = [];
     for (const [rid, r] of routinesMap.entries()) {
@@ -882,9 +866,6 @@
         const exObj = exMap.get(eid) || {};
         const ename = exLabel(exMap, eid);
         const cls = classifyExercise(exObj, catMap);
-        if (!cls.isNonStrength && !knownExStats.has(eid)) {
-          knownExStats.set(eid, { eid, name: ename, cls, count: 0.5 });
-        }
         const rawTplSets = tplSetsByRe.get(String(rex.id)) || [];
 
         const timerObj = timerByOwner.get(eid);
@@ -1025,7 +1006,6 @@
       presets,
       templateRoutines,
       templatePresets,
-      knownExStats: Array.from(knownExStats.values()).sort((a, b) => b.count - a.count),
       prs,
       measurements,
     };
@@ -1218,6 +1198,8 @@
 
   const DRY_RUN_SKIP_RULE_IDS = new Set([
     "HYG_SHORT_HISTORY_TEMPLATE_ONLY_MODE",
+    "HYG_CALISTHENICS_BODYWEIGHT_MODE",
+    "INT_BW_HIGH_REPS_NEED_EXTERNAL_LOAD",
     "HYG_MISSING_WEIGHTS",
     "HYG_MISSING_RPE_RIR",
     "HYG_HIDDEN_WARMUP_SETS_DETECTED",
@@ -1259,7 +1241,8 @@
 
     const daysPerWeek = Math.max(1, Math.min(6, Math.round(Number(daysPerWeekRaw || selected.length))));
     const offsets = WEEKLY_DAY_OFFSETS[daysPerWeek] || WEEKLY_DAY_OFFSETS[3];
-    const baseSec = (index.latestGlobalTs || Math.floor(Date.now() / 1000)) - 28 * 86400;
+    // Ordinal days drive spacing only. Simulation results must be independent
+    // of today's date and of the last real workout in a backup.
 
     const sessions = [];
     const perTplCounts = new Map(selected.map((t) => [t.id, 0]));
@@ -1272,9 +1255,9 @@
         rotIdx += 1;
         perTplCounts.set(tpl.id, (perTplCounts.get(tpl.id) || 0) + 1);
 
-        const ts = baseSec + (week * 7 + dayOffset) * 86400;
-        const dStr = fmtDate(ts, false);
+        const ts = (week * 7 + dayOffset + 1) * 86400;
         const dayName = DAY_NAMES_PL[dayOffset] || `Dzień ${dayOffset + 1}`;
+        const dStr = `Tydz. ${week + 1} · ${dayName}`;
         if (week === 0) {
           firstWeekSchedule.push({
             dayName,
@@ -1291,16 +1274,16 @@
           name: tpl.name,
           startSec: ts,
           date: dStr,
-          datetime: `${dayName} (${tpl.name})`,
-          month: dStr.slice(0, 7),
+          datetime: dStr,
+          month: null,
           durMin: tpl.estDurMin,
           exerciseCount: tpl.exerciseCount,
           workingSets: tpl.workingSets,
           warmupSets: tpl.warmupSets,
           hiddenWarmups: 0,
           has_deload_flagged_exercise: false,
-          plannedSetsTotal: tpl.workingSets,
-          truncatedLastStation: false,
+          plannedSetsTotal: null,
+          truncatedLastStation: null,
           note: `Symulacja szablonu (${dayName})`,
           exercises: tpl.exercises,
         });
@@ -1326,18 +1309,39 @@
     };
   }
 
+  // Phase order breaks ties only. A matching suppressor must run before
+  // its targets, even when both rules belong to the same phase.
+  function orderedRules(matrix) {
+    if (!Array.isArray(matrix?.rules) || !matrix.rules.length) return null;
+    const byId = new Map(matrix.rules.map(r => [r.rule_id, r]));
+    if (byId.size !== matrix.rules.length) return null;
+    const phases = new Map((matrix.evaluation_order_phases || []).map((p, i) => [p, i]));
+    const pending = [...matrix.rules].sort((a, b) => (phases.get(a.category) ?? 99) - (phases.get(b.category) ?? 99));
+    const incoming = new Map();
+    for (const rule of pending) {
+      if (!rule.conditions || !rule.rule_id) return null;
+      for (const id of rule.suppresses_rules || []) {
+        if (!byId.has(id)) return null;
+        incoming.set(id, (incoming.get(id) || 0) + 1);
+      }
+    }
+    const result = [];
+    while (pending.length) {
+      const i = pending.findIndex(r => !incoming.get(r.rule_id));
+      if (i < 0) return null; // Cyclic precedence cannot support an assessment.
+      const [rule] = pending.splice(i, 1);
+      result.push(rule);
+      for (const id of rule.suppresses_rules || []) incoming.set(id, incoming.get(id) - 1);
+    }
+    return result;
+  }
+
   function evaluateRuleMatrix(evalCtx, muscleMetaMap, exerciseMetaMap, missingMainNames, missingJointNames, isTemplateDryRun = false, rotationSummary = null, evidence = {}) {
     const matrix = engineConfig.rulesMatrix;
-    if (!matrix || !Array.isArray(matrix.rules)) {
-      return {
-        firedFlags: [],
-        suppressedTraces: [],
-        engineReady: false,
-      };
+    const rules = orderedRules(matrix);
+    if (!rules || !evalCtx.sessions.length) {
+      return { firedFlags: [], suppressedTraces: [], engineReady: Boolean(rules) };
     }
-
-    const phases = matrix.evaluation_order_phases || [];
-    const phaseRank = new Map(phases.map((p, i) => [p, i]));
 
     const sm = evalCtx.scope_metrics;
     const hm = evalCtx.hygiene_and_intensity_metrics;
@@ -1356,6 +1360,7 @@
       days_since_last_session: roundTo(sm.days_since_last_session, 0),
       max_gap_days: roundTo(sm.max_gap_days, 0),
       gaps_over_10d_count: sm.gaps_over_10d_count,
+      recent_gaps_4w: sm.recent_gaps_4w,
       same_muscle_lt_36h_violations: sm.same_muscle_lt_36h_violations,
       same_muscle_lt_48h_violations: sm.same_muscle_lt_48h_violations,
       same_muscle_min_recovery_hours: sm.same_muscle_min_recovery_hours !== null ? roundTo(sm.same_muscle_min_recovery_hours, 1) : "—",
@@ -1366,6 +1371,12 @@
       high_axial_lifts_in_session_max: sm.high_axial_lifts_in_session_max,
       exercise_repeatability_index: roundTo(sm.exercise_repeatability_index, 2),
       distinct_exercises_count: sm.distinct_exercises_count,
+      push_sets: sm.push_sets,
+      pull_sets: sm.pull_sets,
+      compound_push_sets: sm.compound_push_sets,
+      compound_pull_sets: sm.compound_pull_sets,
+      hamstrings_weekly_fractional: pmm.hamstrings.weekly_sets_fractional,
+      rear_delts_weekly_fractional: pmm.rear_delts.weekly_sets_fractional,
       push_pull_ratio: roundTo(sm.push_pull_ratio, 2),
       compound_push_pull_ratio: roundTo(sm.compound_push_pull_ratio, 2),
       quads_hamstrings_ratio: roundTo(sm.quads_hamstrings_ratio, 2),
@@ -1407,13 +1418,7 @@
       long_session_fix_hint: evidence.longSessionFixHint || "Ogranicz liczbę serii roboczych na sesję do 16–24 (6–8 stacji) albo sparuj izolacje antagonistów w superserie.",
     };
 
-    const sortedRules = [...matrix.rules]
-      .filter((r) => !(isTemplateDryRun && DRY_RUN_SKIP_RULE_IDS.has(r.rule_id)))
-      .sort((a, b) => {
-        const pa = phaseRank.has(a.category) ? phaseRank.get(a.category) : 99;
-        const pb = phaseRank.has(b.category) ? phaseRank.get(b.category) : 99;
-        return pa - pb;
-      });
+    const sortedRules = rules.filter(r => !(isTemplateDryRun && DRY_RUN_SKIP_RULE_IDS.has(r.rule_id)));
 
     const candidates = [];
     for (const rule of sortedRules) {
@@ -1604,7 +1609,7 @@
     return "Zbierz min. 3 tygodnie regularnych sesji na tym ćwiczeniu, aby wyliczyć wiarygodny trend 4w/8w.";
   }
 
-  function buildPatternActionHints(ctx, knownExStats = []) {
+  function buildPatternActionHints(ctx) {
     const { m, patternAudit, exercises, evalCtx, isTemplateDryRun } = ctx;
     const byPid = new Map(patternAudit.map((p) => [p.patternId, p]));
     const sm = evalCtx.scope_metrics;
@@ -1620,14 +1625,8 @@
     const kneeDom = byPid.get("knee_dominant");
     const hipHinge = byPid.get("hip_hinge");
 
-    const findKnownForPattern = (pid) => {
-      const currentNames = new Set(exercises.map((e) => e.name.toLowerCase()));
-      return (knownExStats || [])
-        .filter((k) => k.cls && k.cls.patternIds.includes(pid) && !currentNames.has(k.name.toLowerCase()))
-        .slice(0, 2)
-        .map((k) => k.name);
-    };
-
+    // Only recommend by name when the current selection contains the exercise.
+    // Generic examples are safe to use when a movement is missing.
     const currentForPattern = (pObj) => (pObj && pObj.breakdown ? pObj.breakdown.slice(0, 2).map((b) => b.name) : []);
 
     // 1. Session overload / long sessions — dynamically derived from THIS DB's exercises
@@ -1655,15 +1654,12 @@
       }
     }
 
-    // 2. Low primary patterns — check existing exercises in scope or whole DB first
+    // 2. Low primary patterns in this selection
     if (kneeDom && (kneeDom.zone === "Niska" || kneeDom.zone === "Brak")) {
       const cur = currentForPattern(kneeDom);
-      const fromDb = findKnownForPattern("knee_dominant");
       const suggestion = cur.length
         ? `Podbij o +1–2 serie w drugim dniu tygodnia obecne ćwiczenie (${cur.join(" / ")}) lub dodaj drugi wariant.`
-        : (fromDb.length
-          ? `W całej bazie masz już ${fromDb.join(" / ")} — przywróć 2–3 serie tego wzorca w mikrocyklu.`
-          : "Dorzuć 2–3 serie ruchu kolanowego (np. Hack Squat, Leg Press lub Bułgary).");
+        : "Rozważ ruch kolanowy, np. przysiad lub wyciskanie nogami na suwnicy.";
       hints.push({
         cls: "is-warn",
         title: `Noga — kolano (${fmtNum(kneeDom.perWeek)} s/t · ${fmtNum(kneeDom.freqPerWeek)}×)`,
@@ -1673,12 +1669,9 @@
 
     if (hipHinge && (hipHinge.zone === "Niska" || hipHinge.zone === "Brak")) {
       const cur = currentForPattern(hipHinge);
-      const fromDb = findKnownForPattern("hip_hinge");
       const suggestion = cur.length
         ? `Zwiększ dawkę w ${cur.join(" / ")} do min. 4 serii/tydz. (lub rozłóż na 2 sesje).`
-        : (fromDb.length
-          ? `Masz w bazie ${fromDb.join(" / ")} — dorzuć 3–4 serie w tygodniu na tył uda i pośladek.`
-          : "Dodaj RDL, Hip Thrust albo Back Extension (min. 4 serie/tydz.).");
+        : "Rozważ ruch biodrowy, np. rumuński martwy ciąg.";
       hints.push({
         cls: "is-warn",
         title: `Noga — biodro (${fmtNum(hipHinge.perWeek)} s/t · ${fmtNum(hipHinge.freqPerWeek)}×)`,
@@ -1689,7 +1682,6 @@
     if (vertPull && (vertPull.zone === "Niska" || vertPull.zone === "Brak")) {
       const totalBack = (horizPull ? horizPull.perWeek : 0) + vertPull.perWeek;
       const curVp = currentForPattern(vertPull);
-      const fromDbVp = findKnownForPattern("vertical_pull");
       const rowNames = currentForPattern(horizPull);
       hints.push({
         cls: totalBack >= 8 ? "is-info" : "is-warn",
@@ -1698,20 +1690,19 @@
           ? `Łącznie z wiosłowaniami${rowNames.length ? ` (${rowNames.join(", ")})` : ""} plecy dostają ${fmtNum(totalBack)} s/t — podciąganie możesz zostawić lub podbić o +1 serię.`
           : (curVp.length
             ? `Podbij ${curVp[0]} o +1–2 serie albo dorzuć w drugim dniu.`
-            : (fromDbVp.length ? `Wróć do ${fromDbVp[0]} (2–3 serie/tydz.).` : "Dodaj 2–3 serie podciągania lub ściągania drążka.")),
+            : "Rozważ podciąganie lub ściąganie drążka."),
       });
     }
 
     if (vertPush && (vertPush.zone === "Niska" || vertPush.zone === "Brak")) {
       const hPushVal = horizPush ? horizPush.perWeek : 0;
       const curHoriz = currentForPattern(horizPush);
-      const fromDbVp = findKnownForPattern("vertical_push");
       hints.push({
         cls: hPushVal >= 5 ? "is-info" : "is-warn",
         title: `Wypychanie pionowe (${fmtNum(vertPush.perWeek)} s/t)`,
         text: hPushVal >= 5
           ? `Przy ${fmtNum(hPushVal)} s/t wyciskania na klatkę${curHoriz.length ? ` (${curHoriz[0]})` : ""} przedni akton ma już ${fmtNum(pmm.front_delts.weekly_sets_fractional)} s/t — nie wymaga dokładania.`
-          : (fromDbVp.length ? `Dodaj 2–3 serie ${fromDbVp[0]} w jednym z dni.` : "Dodaj 3–4 serie wyciskania nad głowę w tygodniu."),
+          : "Rozważ wyciskanie nad głowę.",
       });
     }
 
@@ -1839,48 +1830,54 @@
     const isTemplateDryRun = opts.mode === "templates";
     let scopedSessions = [];
     let rotationSummary = null;
+    let dateFrom = opts.dateFrom || null;
+    let dateTo = opts.dateTo || null;
 
     if (isTemplateDryRun) {
       const built = buildTemplateRotationSchedule(index, opts.templateRoutineIds || [], opts.daysPerWeek);
       scopedSessions = built.sessions;
       rotationSummary = built.rotationSummary;
     } else {
-      const routineNames = opts.routineNames && opts.routineNames.length ? new Set(opts.routineNames) : null;
-      const fromSec = opts.dateFrom ? Math.floor(new Date(opts.dateFrom + "T00:00:00").getTime() / 1000) : null;
-      const toSecEnd = opts.dateTo ? Math.floor(new Date(opts.dateTo + "T23:59:59").getTime() / 1000) : null;
-
-      scopedSessions = index.sessions.filter((s) => {
-        if (routineNames && !routineNames.has(s.name)) return false;
-        if (fromSec && s.startSec < fromSec) return false;
-        if (toSecEnd && s.startSec > toSecEnd) return false;
-        return true;
-      });
-
-      if (opts.timePreset && scopedSessions.length >= 2) {
-        const refMax = scopedSessions[scopedSessions.length - 1].startSec || index.latestGlobalTs;
-        if (opts.timePreset === "RECENT_4W") {
-          scopedSessions = scopedSessions.filter((s) => s.startSec >= refMax - 28 * 86400);
-        } else if (opts.timePreset === "PREV_4W") {
-          scopedSessions = scopedSessions.filter((s) => s.startSec >= refMax - 56 * 86400 && s.startSec < refMax - 28 * 86400);
-        } else if (opts.timePreset === "RECENT_8W") {
-          scopedSessions = scopedSessions.filter((s) => s.startSec >= refMax - 56 * 86400);
-        } else if (opts.timePreset === "PREV_8W") {
-          scopedSessions = scopedSessions.filter((s) => s.startSec >= refMax - 112 * 86400 && s.startSec < refMax - 56 * 86400);
-        } else if (opts.timePreset === "FIRST_HALF") {
-          const mid = Math.ceil(scopedSessions.length / 2);
-          scopedSessions = scopedSessions.slice(0, mid);
-        } else if (opts.timePreset === "SECOND_HALF") {
-          const mid = Math.ceil(scopedSessions.length / 2);
-          scopedSessions = scopedSessions.slice(mid);
+      const names = opts.routineNames == null ? null : new Set(opts.routineNames);
+      scopedSessions = index.sessions.filter(s =>
+        (!names || names.has(s.name)) &&
+        (!dateFrom || s.date >= dateFrom) &&
+        (!dateTo || s.date <= dateTo) &&
+        ((!dateFrom && !dateTo) || s.startSec > 0)
+      );
+      const preset = opts.timePreset;
+      const block = /^(RECENT|PREV)_(4|8)W$/.exec(preset);
+      if (block) {
+        const days = Number(block[2]) * 7;
+        const latest = scopedSessions.at(-1)?.date;
+        if (latest && latest !== "?") {
+          dateTo = localDay(latest, block[1] === "PREV" ? -days : 0);
+          const start = localDay(dateTo, 1 - days);
+          dateFrom = dateFrom && dateFrom > start ? dateFrom : start;
+          scopedSessions = scopedSessions.filter(s => s.date >= dateFrom && s.date <= dateTo);
+        } else {
+          scopedSessions = [];
         }
+      } else if (preset === "FIRST_HALF" || preset === "SECOND_HALF") {
+        const mid = Math.ceil(scopedSessions.length / 2);
+        scopedSessions = preset === "FIRST_HALF" ? scopedSessions.slice(0, mid) : scopedSessions.slice(mid);
+        dateFrom = scopedSessions[0]?.date;
+        dateTo = scopedSessions.at(-1)?.date;
       }
     }
 
     const rawScopedSessions = scopedSessions;
-    const strengthScoped = isTemplateDryRun
-      ? rawScopedSessions
-      : rawScopedSessions.filter((s) => s.exercises.some((e) => !e.cls.isNonStrength && e.workSets.length > 0));
-    scopedSessions = strengthScoped.length ? strengthScoped : rawScopedSessions;
+    scopedSessions = scopedSessions.filter(s => s.workingSets > 0);
+    const hasData = scopedSessions.length > 0;
+    // Include exclusions even for journal entries with no surviving sets.
+    let outliersRemoved = 0, suspectHiddenWarmups = 0, unmappedSets = 0;
+    for (const s of rawScopedSessions) {
+      suspectHiddenWarmups += s.hiddenWarmups || 0;
+      for (const ex of s.exercises) {
+        if (ex.cls.isUnclassifiedFallback) unmappedSets += ex.workSets.length;
+        for (const st of ex.setsRaw) if (st.isOutlier) outliersRemoved++;
+      }
+    }
 
     const firstSec = scopedSessions.length ? scopedSessions[0].startSec : 0;
     const lastSec = scopedSessions.length ? scopedSessions[scopedSessions.length - 1].startSec : 0;
@@ -1893,19 +1890,26 @@
       }
     }
     const avgGapDays = interGapsDays.length ? mean(interGapsDays) : 7.0;
-    const effectiveWeeks = isTemplateDryRun && rotationSummary ? 4.0 : Math.max(1.0, (rawSpanDays + avgGapDays) / 7.0);
+    // Use the entire selected calendar block for a bounded comparison. In
+    // unbounded history infer the sampling period from the session cadence.
+    const coverageDays = dateFrom && dateTo && hasData ? dayCount(dateFrom, dateTo) : rawSpanDays + avgGapDays;
+    const effectiveWeeks = isTemplateDryRun && rotationSummary ? 4 : Math.max(1, coverageDays / 7);
     const freqPerWeek = isTemplateDryRun && rotationSummary
       ? rotationSummary.daysPerWeek
       : (roundTo(scopedSessions.length / effectiveWeeks, 2) || 0);
     const volCal = calibrateMusclesForFrequency(tax.muscles, freqPerWeek);
     const muscleMetaMap = new Map(volCal.muscles.map((m) => [m.muscle_id, m]));
-    const refNowSec = isTemplateDryRun ? (lastSec || 0) : (index.latestGlobalTs || lastSec || 0);
+    const refNowSec = isTemplateDryRun ? lastSec : dateTo
+      ? new Date(dateTo + "T23:59:59").getTime() / 1000
+      : index.latestGlobalTs || lastSec;
     const daysSinceLastSession = lastSec && refNowSec >= lastSec ? (refNowSec - lastSec) / 86400 : 0;
 
     // Inter-session gap & recovery metrics
     let maxGapDays = 0;
     let gapsOver10dCount = 0;
     let gapsOver14dCount = 0;
+    let recentGaps4w = 0;
+    let recentGaps8w = 0;
     let shortSessionLt36h = 0;
     const comebackSessionIds = new Set();
 
@@ -1916,8 +1920,12 @@
       const gapDays = (curr.startSec - prev.startSec) / 86400;
       const gapHrs = gapDays * 24;
       if (gapDays > maxGapDays) maxGapDays = gapDays;
-      if (gapDays >= 10) gapsOver10dCount += 1;
-      if (gapDays >= 12) comebackSessionIds.add(curr.id);
+      if (gapDays >= 10) {
+        gapsOver10dCount++;
+        comebackSessionIds.add(curr.id);
+        if (curr.startSec >= lastSec - 28 * 86400) recentGaps4w++;
+        if (curr.startSec >= lastSec - 56 * 86400) recentGaps8w++;
+      }
       if (gapDays >= 14) gapsOver14dCount += 1;
       if (gapHrs >= 4 && gapHrs < 36) shortSessionLt36h += 1;
     }
@@ -1966,17 +1974,12 @@
     let hypRep6_15 = 0;
     let highRep20Plus = 0;
 
-    let outliersRemoved = 0;
-    let suspectHiddenWarmups = 0;
     let unilateralDoubleCandidates = 0;
     let duplicateProfileSessions = 0;
     let badOrderSessions = 0;
 
     const sessionAxialLoads = [];
     let highAxialInSessionMax = 0;
-    const tplCompletionRatios = [];
-    let tplSessionsCount = 0;
-    let truncatedSessionsCount = 0;
 
     // Recovery tracking across consecutive sessions
     let sameMuscleMinRecHrs = null;
@@ -2012,8 +2015,15 @@
     const axialFreeRowNames = new Set();
     const axialLegLiftNames = new Set();
 
+    let measurementIndex = 0;
+    let measuredKg = null;
     for (const s of scopedSessions) {
-      if (s.month !== "?") {
+      while (!isTemplateDryRun && measurementIndex < index.measurements.length
+        && index.measurements[measurementIndex].atSec <= s.startSec) {
+        const point = index.measurements[measurementIndex++];
+        if (point.atSec && Number(point.weight) > 0) measuredKg = Number(point.weight);
+      }
+      if (!isTemplateDryRun && s.month !== "?") {
         if (!monthlyMap.has(s.month)) {
           monthlyMap.set(s.month, { month: s.month, sessions: 0, durations: [], workingSets: 0, prs: 0 });
         }
@@ -2021,13 +2031,6 @@
         mm.sessions += 1;
         if (s.durMin !== null) mm.durations.push(s.durMin);
         mm.workingSets += s.workingSets;
-      }
-
-      suspectHiddenWarmups += s.hiddenWarmups || 0;
-      if (s.plannedSetsTotal && s.plannedSetsTotal > 0) {
-        tplSessionsCount += 1;
-        tplCompletionRatios.push(Math.min(1.3, s.workingSets / s.plannedSetsTotal));
-        if (s.truncatedLastStation) truncatedSessionsCount += 1;
       }
 
       const sessDirect = new Map();
@@ -2055,17 +2058,12 @@
       const sFracDir = (m) => sessFrac.get(m) || 0;
 
       s.exercises.forEach((ex, exIdx) => {
-        // Count raw outliers even if workingSets == 0
-        for (const st of ex.setsRaw) {
-          if (st.isOutlier) outliersRemoved += 1;
-        }
-
         const wLen = ex.workSets.length;
         if (!wLen || ex.cls.isNonStrength) return;
 
         exMetaById.set(ex.eid, { eid: ex.eid, name: ex.name, cls: ex.cls });
-        const cat = catMap.get(ex.cls.categoryId) || catMap.values().next().value;
-        const axialW = Number(cat.axial_fatigue_1_to_5 || 1);
+        const cat = catMap.get(ex.cls.categoryId) || {};
+        const axialW = ex.cls.axialScore;
         sessAxialLoad += wLen * axialW;
         if (axialW >= 4) {
           highAxialExInSession.add(ex.eid);
@@ -2200,7 +2198,7 @@
             cur.count += 1;
             badOrderPairCounts.set(pk, cur);
           }
-        } else if (!ex.cls.isCompound && ex.cls.primaryPatternId !== "joint_health_isolation") {
+        } else if (!ex.cls.isUnclassifiedFallback && !ex.cls.isCompound && ex.cls.primaryPatternId !== "joint_health_isolation") {
           const laterConflict = s.exercises.slice(exIdx + 1).find((later) => {
             if (!later.workSets.length || !later.cls.isCompound) return false;
             const primeHit = later.cls.directMuscles.some((dm) => ex.cls.directMuscles.includes(dm));
@@ -2219,42 +2217,11 @@
         }
 
         // Per-exercise point extraction
-        const weightedSets = ex.workSets.filter((ws) => ws.weight !== null && ws.weight > 0);
-        let topWeight = 0;
-        let topReps = 0;
-        let metric = 0;
-        let metricType = "reps";
-        let volumeLoad = 0;
+        const category = index.exMap.get(ex.eid)?.category;
+        const point = sessionMetric(ex.workSets, ex.cls, category, measuredKg);
         const rpeAvg = ex.workSets.some((ws) => ws.rpe !== null)
           ? mean(ex.workSets.filter((ws) => ws.rpe !== null).map((ws) => ws.rpe))
           : null;
-
-        if (weightedSets.length) {
-          metricType = "e1rm";
-          for (const ws of weightedSets) {
-            const e1 = calcE1rm(ws.weight, ws.reps);
-            if (e1 > metric || (e1 === metric && ws.weight > topWeight)) {
-              metric = e1;
-              topWeight = ws.weight;
-              topReps = ws.reps;
-            }
-          }
-          const exObj = index.exMap.get(ex.eid) || {};
-          for (const ws of ex.workSets) {
-            const loadKg = ex.cls.isBodyweightDom
-              ? effectiveBodyweightLoad(exObj, ws.weight, index.defaultBwKg)
-              : (ws.weight && ws.weight > 0 ? ws.weight : index.defaultBwKg);
-            volumeLoad += loadKg * ws.reps;
-          }
-        } else {
-          for (const ws of ex.workSets) {
-            if (ws.reps > metric) {
-              metric = ws.reps;
-              topReps = ws.reps;
-            }
-            volumeLoad += ws.reps;
-          }
-        }
 
         // Rep drop across equal-weight sets
         let repDropPct = null;
@@ -2273,11 +2240,7 @@
           routine: s.name,
           isDeload: ex.isDeload,
           afterGap: comebackSessionIds.has(s.id),
-          metric: roundTo(metric, 2) || 0,
-          metricType,
-          topWeight,
-          topReps,
-          volumeLoad: roundTo(volumeLoad, 1) || 0,
+          ...point,
           s1Reps: ex.workSets[0].reps,
           avgRpe: rpeAvg !== null ? roundTo(rpeAvg, 2) : null,
           repDropPct: repDropPct !== null ? roundTo(repDropPct, 1) : null,
@@ -2408,25 +2371,50 @@
       }
     }
 
-    // Monthly PR count
-    for (const pr of index.prs) {
-      if (firstSec && pr.atSec < firstSec) continue;
-      if (lastSec && pr.atSec > lastSec + 86400) continue;
-      const m = pr.date.slice(0, 7);
-      if (monthlyMap.has(m)) monthlyMap.get(m).prs += 1;
+    // Never attribute records from another routine (or from real history
+    // during a simulation) just because their calendar dates overlap.
+    if (!isTemplateDryRun && hasData && index.prs.length) {
+      const sessionById = new Map(scopedSessions.map(s => [s.id, s]));
+      const sessionByExerciseLog = new Map();
+      for (const s of scopedSessions) {
+        for (const ex of s.exercises) {
+          if (ex.logId && ex.workSets.length) sessionByExerciseLog.set(ex.logId, s);
+        }
+      }
+      for (const pr of index.prs) {
+        if (pr.routine_log_id == null && pr.routine_exercise_log_id == null) continue;
+        const s = pr.routine_log_id != null
+          ? sessionById.get(String(pr.routine_log_id))
+          : sessionByExerciseLog.get(String(pr.routine_exercise_log_id));
+        if (!s || !monthlyMap.has(s.month)) continue;
+        if (!s.exercises.some(ex => ex.workSets.length && ex.eid === String(pr.exercise_id)
+          && (pr.routine_exercise_log_id == null || ex.logId === String(pr.routine_exercise_log_id)))) continue;
+        monthlyMap.get(s.month).prs++;
+      }
     }
 
+    const start = dateFrom || scopedSessions.find(s => s.startSec)?.date;
+    const end = dateTo || fmtDate(lastSec);
     const monthly = Array.from(monthlyMap.values())
       .sort((a, b) => a.month.localeCompare(b.month))
-      .map((m) => ({
-        month: m.month,
-        sessions: m.sessions,
-        perWeek: roundTo(m.sessions / 4.33, 1),
-        medianDur: m.durations.length ? roundTo(median(m.durations), 1) : null,
-        workingSets: m.workingSets,
-        avgSets: m.sessions ? roundTo(m.workingSets / m.sessions, 1) : 0,
-        prs: m.prs,
-      }));
+      .map(m => {
+        const first = m.month + "-01";
+        const [year, month] = m.month.split("-").map(Number);
+        const last = fmtDate(new Date(year, month, 0, 12).getTime() / 1000);
+        const from = start > first ? start : first;
+        const to = end < last ? end : last;
+        const coveredDays = dayCount(from, to);
+        return {
+          month: m.month, dateFrom: from, dateTo: to, coveredDays,
+          partial: first !== from || last !== to,
+          sessions: m.sessions,
+          perWeek: roundTo(m.sessions * 7 / coveredDays, 1),
+          medianDur: m.durations.length ? roundTo(median(m.durations), 1) : null,
+          workingSets: m.workingSets,
+          avgSets: roundTo(m.workingSets / m.sessions, 1),
+          prs: m.prs,
+        };
+      });
 
     // Build per_exercise_metrics & UI exercise rows
     const endEvalTs = lastSec || Math.floor(Date.now() / 1000);
@@ -2442,18 +2430,13 @@
       const cls = classifyExercise(exObj, catMap);
       const totalSets = pts.reduce((acc, p) => acc + p.workingSets, 0);
 
-      // Normalize metric series when an exercise switches between unweighted BW and weighted (e.g. Pull Up -> Pull Up +5 kg or Pull Up 0 -> 77 kg BW)
-      const hasAnyWeight = pts.some((p) => p.topWeight > 0);
-      const hasAnyUnweighted = pts.some((p) => p.topWeight <= 0);
-      const normalizedVal = (p) => {
-        if (hasAnyWeight && hasAnyUnweighted) {
-          const effLoad = cls.isBodyweightDom
-            ? effectiveBodyweightLoad(exObj, p.topWeight, index.defaultBwKg)
-            : (index.defaultBwKg + (p.topWeight > 0 ? p.topWeight : 0));
-          return calcE1rm(effLoad, p.topReps);
-        }
-        return p.metric;
-      };
+      // One unit for every point, including both comparison blocks. Mixed
+      // or unknown loads remain inspectable but cannot support a percentage.
+      const metricType = pts.every(p => p.metricType === pts[0].metricType) ? pts[0].metricType : "unknown";
+      const metricUnit = metricType === "reps" ? "powt." : metricType === "e1rm" ? "kg e1RM" : "—";
+      const measurable = metricType !== "unknown";
+      const trendEligible = measurable && !isTemplateDryRun;
+      const normalizedVal = p => p.metric;
 
       const validPts = pts.filter((p) => !p.isDeload && !p.afterGap);
       const tPts = validPts.length >= 2 ? validPts : pts.filter((p) => !p.isDeload);
@@ -2465,14 +2448,17 @@
       const lastPt = evalPts[evalPts.length - 1];
       const peakPt = peakPool.reduce((best, p) => (p.metric > best.metric || (p.metric === best.metric && p.topWeight > best.topWeight) ? p : best), peakPool[0]);
 
-      const e1rmSlope4w = computeOlsSlopePctPerWeek(pts, endEvalTs, 28, 2, 10, normalizedVal);
-      const e1rmSlope8w = computeOlsSlopePctPerWeek(pts, endEvalTs, 56, 3, 21, normalizedVal);
-      const volSlope4w = computeOlsSlopePctPerWeek(pts, endEvalTs, 28, 2, 10, (p) => p.volumeLoad);
+      const e1rmSlope4w = trendEligible && metricType === "e1rm"
+        ? computeOlsSlopePctPerWeek(pts, endEvalTs, 28, 2, 10, normalizedVal) : null;
+      const e1rmSlope8w = trendEligible && metricType === "e1rm"
+        ? computeOlsSlopePctPerWeek(pts, endEvalTs, 56, 3, 21, normalizedVal) : null;
+      const volSlope4w = trendEligible && metricType === "e1rm"
+        ? computeOlsSlopePctPerWeek(pts, endEvalTs, 28, 2, 10, p => p.volumeLoad) : null;
 
       // RPE trend over last 4w when top weight stays within +-2.5%
       let rpeTrend4w = null;
       const rpePts = evalPts.filter((p) => p.ts >= endEvalTs - 28 * 86400 && p.avgRpe !== null);
-      if (rpePts.length >= 2) {
+      if (trendEligible && rpePts.length >= 2) {
         const recRpe = rpePts.filter((p) => p.ts >= endEvalTs - 14 * 86400);
         const oldRpe = rpePts.filter((p) => p.ts < endEvalTs - 14 * 86400);
         if (recRpe.length && oldRpe.length) {
@@ -2499,12 +2485,12 @@
       }
 
       let deltaPct = null;
-      if (prevW.length) {
+      if (trendEligible && prevW.length) {
         const avgRec = mean(recentW.map(normalizedVal));
         const avgPrev = mean(prevW.map(normalizedVal));
         if (avgPrev > 0) deltaPct = roundTo(((avgRec - avgPrev) / avgPrev) * 100, 1);
       }
-      const startToEndPct = normalizedVal(firstPt) > 0 && pts.length >= 2
+      const startToEndPct = trendEligible && normalizedVal(firstPt) > 0 && pts.length >= 2
         ? roundTo(((normalizedVal(lastPt) - normalizedVal(firstPt)) / normalizedVal(firstPt)) * 100, 1)
         : null;
 
@@ -2516,17 +2502,17 @@
           usedSlope = true;
           slopeOrDelta = e1rmSlope4w;
           if (e1rmSlope4w >= 1.25 || (volSlope4w !== null && volSlope4w >= 2.5 && e1rmSlope4w > -0.75)) status = "PROGRES";
-          else if (e1rmSlope4w <= -1.5 && gapsOver10dCount === 0) status = "REGRES";
+          else if (e1rmSlope4w <= -1.5 && recentGaps4w === 0) status = "REGRES";
           else status = "STAGNACJA";
         } else if (e1rmSlope8w !== null) {
           usedSlope = true;
           slopeOrDelta = e1rmSlope8w;
           if (e1rmSlope8w >= 1.0) status = "PROGRES";
-          else if (e1rmSlope8w <= -1.5 && gapsOver10dCount === 0) status = "REGRES";
+          else if (e1rmSlope8w <= -1.5 && recentGaps8w === 0) status = "REGRES";
           else status = "STAGNACJA";
         } else if (evalPts.length >= 3 && deltaPct !== null) {
           if (deltaPct >= 2.0) status = "PROGRES";
-          else if (deltaPct <= -3.5) status = "REGRES";
+          else if (deltaPct <= -3.5 && recentGaps4w === 0) status = "REGRES";
           else status = "STAGNACJA";
         }
       }
@@ -2563,7 +2549,7 @@
         eid,
         name: ename,
         primaryBp: cls.primaryBp,
-        buckets: [muscleMetaMap.get(cls.primaryBp) ? muscleMetaMap.get(cls.primaryBp).name_pl : cls.primaryBp],
+        buckets: [muscleMetaMap.get(cls.primaryBp)?.name_pl || "Nieprzypisane"],
         categoryId: cls.categoryId,
         pattern: cls.primaryPatternId,
         axialScore: cls.axialScore,
@@ -2573,6 +2559,7 @@
         isBodyweight: cls.isBodyweightDom,
         sessionsCount: pts.length,
         totalSets,
+        setsPerWeek: roundTo(totalSets / effectiveWeeks, 1),
         status,
         deltaPct,
         e1rmSlope4w,
@@ -2580,18 +2567,18 @@
         volumeLoadSlope4w: volSlope4w,
         rpeTrend4w,
         startToEndPct,
-        metricType: lastPt.metricType,
+        metricType, metricUnit,
         firstWeight: firstPt.topWeight,
         firstReps: firstPt.topReps,
         firstDate: firstPt.date,
-        peakMetric: peakPt.metric,
+        peakMetric: measurable ? peakPt.metric : null,
         peakWeight: peakPt.topWeight,
         peakReps: peakPt.topReps,
         peakDate: peakPt.date,
         lastWeight: lastPt.topWeight,
         lastReps: lastPt.topReps,
         lastDate: lastPt.date,
-        avgMetric: roundTo(mean(evalPts.map((p) => p.metric)), 1),
+        avgMetric: measurable ? roundTo(mean(evalPts.map(normalizedVal)), 2) : null,
         timerSec,
         timerStr: fmtSec(timerSec),
         timerIsDefault,
@@ -2758,11 +2745,15 @@
     const lowRepeatCount = exercises.filter((e) => e.sessionsCount <= 2).length;
     const repeatabilityIndex = distinctExCount > 0 ? roundTo(1.0 - lowRepeatCount / distinctExCount, 2) : 1.0;
 
-    const ppRatio = pullSets > 0 ? roundTo(pushSets / pullSets, 2) : (pushSets > 0 ? 9.9 : 1.0);
-    const compPpRatio = compPullSets > 0 ? roundTo(compPushSets / compPullSets, 2) : (compPushSets > 0 ? 9.9 : 1.0);
-    const qhRatio = perMuscleMetrics.hamstrings.weekly_sets_fractional > 0
-      ? roundTo(perMuscleMetrics.quads.weekly_sets_fractional / perMuscleMetrics.hamstrings.weekly_sets_fractional, 2)
-      : (perMuscleMetrics.quads.weekly_sets_fractional > 0 ? 9.9 : 1.0);
+    // Missing denominators leave the ratio undefined. Preserve one-sided
+    // volume as separate evidence without inventing a numeric imbalance.
+    const ratio = (num, den) => den > 0 ? roundTo(num / den, 2) : null;
+    const label = (value, num, missing) => value == null ? (num > 0 ? missing : "—") : fmtNum(value) + ":1";
+    const muscleSets = id => muscleAcc.get(id).directSets + muscleAcc.get(id).synergistSets;
+    const ppRatio = ratio(pushSets, pullSets);
+    const compPpRatio = ratio(compPushSets, compPullSets);
+    const qhRatio = ratio(muscleSets("quads"), muscleSets("hamstrings"));
+    const deltRatio = ratio(muscleSets("front_delts"), muscleSets("rear_delts"));
     const lowerSharePct = totalValidSets > 0 ? Math.round((lowerTotalSets / totalValidSets) * 100) : 0;
     const bwSharePct = totalValidSets > 0 ? roundTo((bwUnweightedSets / totalValidSets) * 100, 1) : 0;
 
@@ -2776,6 +2767,8 @@
       days_since_last_session: roundTo(daysSinceLastSession, 1),
       max_gap_days: roundTo(maxGapDays, 1),
       gaps_over_10d_count: gapsOver10dCount,
+      recent_gaps_4w: recentGaps4w,
+      recent_gaps_8w: recentGaps8w,
       gaps_over_14d_count: gapsOver14dCount,
       short_session_recovery_lt_36h_count: shortSessionLt36h,
       same_muscle_min_recovery_hours: sameMuscleMinRecHrs !== null ? roundTo(sameMuscleMinRecHrs, 1) : null,
@@ -2792,15 +2785,19 @@
       exercise_repeatability_index: repeatabilityIndex,
       distinct_exercises_count: distinctExCount,
       compound_sets_share_pct: totalValidSets > 0 ? roundTo((compoundSetsTotal / totalValidSets) * 100, 1) : 0,
+      push_sets: pushSets,
+      pull_sets: pullSets,
+      compound_push_sets: compPushSets,
+      compound_pull_sets: compPullSets,
       push_pull_ratio: ppRatio,
       compound_push_pull_ratio: compPpRatio,
       quads_hamstrings_ratio: qhRatio,
       lower_body_volume_share_pct: lowerSharePct,
       covered_main_patterns_count: coveredMainPatternsCount,
       unilateral_volume_share_pct: totalValidSets > 0 ? roundTo((unilateralSetsTotal / totalValidSets) * 100, 1) : 0,
-      front_delt_to_rear_delt_ratio: roundTo(perMuscleMetrics.front_delts.weekly_sets_fractional / Math.max(0.5, perMuscleMetrics.rear_delts.weekly_sets_fractional), 2),
-      set_completion_vs_template_ratio: tplCompletionRatios.length ? roundTo(mean(tplCompletionRatios), 2) : null,
-      last_exercise_truncation_rate: tplSessionsCount > 0 ? roundTo(truncatedSessionsCount / tplSessionsCount, 2) : 0,
+      front_delt_to_rear_delt_ratio: deltRatio,
+      set_completion_vs_template_ratio: null,
+      last_exercise_truncation_rate: null,
     };
 
     const hygieneMetrics = {
@@ -2939,6 +2936,8 @@
       pushSets,
       pullSets,
       pushPullRatio: ppRatio,
+      pushPullLabel: label(ppRatio, pushSets, "Brak Pull"),
+      quadsHamsLabel: label(qhRatio, muscleSets("quads"), "Brak serii na tył uda"),
       compoundPushPullRatio: compPpRatio,
       quadsSets: roundTo(perMuscleMetrics.quads.weekly_sets_fractional, 1),
       hamsGlutesSets: roundTo(perMuscleMetrics.hamstrings.weekly_sets_fractional, 1),
@@ -2948,10 +2947,17 @@
     };
 
     const meta = {
+      hasData,
+      journalCount: rawScopedSessions.length,
+      unmappedSets,
+      excludedOutliers: outliersRemoved,
+      hiddenWarmups: suspectHiddenWarmups,
+      dateFrom: isTemplateDryRun ? null : (dateFrom || fmtDate(firstSec)),
+      dateTo: isTemplateDryRun ? null : (dateTo || fmtDate(lastSec)),
       sessionCount: scopedSessions.length,
       totalSets: totalValidSets,
-      firstDate: fmtDate(firstSec),
-      lastDate: fmtDate(lastSec),
+      firstDate: scopedSessions[0]?.date || "?",
+      lastDate: scopedSessions.at(-1)?.date || "?",
       rawSpanDays: Math.round(rawSpanDays),
       spanWeeks: roundTo(effectiveWeeks, 1),
       freqPerWeek,
@@ -2972,11 +2978,17 @@
       engineReady,
     };
 
-    const patternHints = buildPatternActionHints(
-      { m: meta, patternAudit, exercises, evalCtx, isTemplateDryRun },
-      index.knownExStats || []
-    );
-    const actionBrief = buildActionBrief({
+    const assessmentAvailable = hasData && engineReady && totalValidSets > unmappedSets;
+    meta.assessmentAvailable = assessmentAvailable;
+    for (const ex of exercises) {
+      if (!assessmentAvailable || isTemplateDryRun || ex.categoryId === "unmapped" || ex.metricType === "unknown") {
+        ex.advice = "";
+      }
+    }
+    const patternHints = assessmentAvailable ? buildPatternActionHints(
+      { m: meta, patternAudit, exercises, evalCtx, isTemplateDryRun }
+    ) : [];
+    const actionBrief = assessmentAvailable ? buildActionBrief({
       m: meta,
       system,
       ratios,
@@ -2985,7 +2997,7 @@
       exercises,
       evalCtx,
       isTemplateDryRun,
-    });
+    }) : { verdict: "Brak oceny", pluses: [], improves: [], nextSteps: [] };
 
     return {
       meta,
@@ -2994,8 +3006,8 @@
       patternAudit,
       patternHints,
       actionBrief,
-      edgeFlags: firedFlags,
-      suppressedTraces,
+      edgeFlags: assessmentAvailable ? firedFlags : [],
+      suppressedTraces: assessmentAvailable ? suppressedTraces : [],
       engineMetrics: evalCtx,
       monthly,
       volume,
@@ -3011,20 +3023,32 @@
     const volMapA = new Map(resA.volume.map((v) => [v.muscleId, v.perWeek]));
     const volMapB = new Map(resB.volume.map((v) => [v.muscleId, v.perWeek]));
     const tax = getTaxonomy();
-    const volumeDiff = tax.muscles.map((m) => {
+    const bothPresent = resA.meta.hasData && resB.meta.hasData;
+    const volumeDiff = bothPresent ? tax.muscles.map((m) => {
       const a = volMapA.get(m.muscle_id) || 0;
       const bv = volMapB.get(m.muscle_id) || 0;
       return { bucket: m.name_pl, a, b: bv, diff: roundTo(bv - a, 1) };
-    }).filter((r) => r.a > 0 || r.b > 0);
+    }).filter((r) => r.a > 0 || r.b > 0) : [];
 
     const exMapA = new Map(resA.exercises.map((e) => [e.eid, e]));
     const commonExercises = [];
     for (const eb of resB.exercises) {
       const ea = exMapA.get(eb.eid);
       if (!ea) continue;
-      const diffPct = ea.avgMetric > 0 ? roundTo(((eb.avgMetric - ea.avgMetric) / ea.avgMetric) * 100, 1) : null;
+      let reason = "";
+      if (resA.meta.isTemplateDryRun || resB.meta.isTemplateDryRun) {
+        reason = "Symulacja nie mierzy zmiany siły.";
+      } else if (ea.metricType !== eb.metricType || ea.metricType === "unknown" || !(ea.avgMetric > 0 && eb.avgMetric > 0)) {
+        reason = "Różne jednostki lub niejednoznaczny zapis obciążenia.";
+      }
+      const comparable = !reason;
+      const diffPct = comparable ? roundTo(((eb.avgMetric - ea.avgMetric) / ea.avgMetric) * 100, 1) : null;
       commonExercises.push({
         eid: eb.eid,
+        comparable, reason, unit: comparable ? eb.metricUnit : "—",
+        setsPerWeekA: ea.setsPerWeek,
+        setsPerWeekB: eb.setsPerWeek,
+        unitA: ea.metricUnit, unitB: eb.metricUnit,
         name: eb.name,
         metricType: eb.metricType,
         avgA: ea.avgMetric,
@@ -3036,41 +3060,60 @@
       });
     }
 
-    return { resA, resB, volumeDiff, commonExercises };
+    return { resA, resB, volumeDiff, commonExercises, bothPresent };
   }
 
+  function reportText(value) {
+    return String(value ?? "").replace(/[\r\n]+/g, " ").replace(/\|/g, "\\|")
+      .replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  // Retain the sourceName parameter for callers. Filenames can contain names
+  // and paths and have no place in a report that may be shared.
   function renderLlmMarkdown(index, sourceName, scopeOpts = {}) {
     const scope = analyzeScope(index, scopeOpts);
+    const m = scope.meta;
+    if (!m.hasData || !m.engineReady) return "";
     const sm = scope.engineMetrics.scope_metrics;
     const hm = scope.engineMetrics.hygiene_and_intensity_metrics;
-
-    const scopeHeader = scope.meta.isTemplateDryRun && scope.meta.rotationSummary
-      ? `Źródło: \`${sourceName}\` | **AUDYT SZABLONU PLANU (${scope.meta.rotationSummary.daysPerWeek}×/tydz.)**: ${scope.meta.rotationSummary.perRoutineWeeklyFreq.map((r) => `${fmtNum(r.perWeek)}× ${r.name}`).join(" + ")}`
-      : `Źródło: \`${sourceName}\` | Zakres: ${scope.meta.firstDate} → ${scope.meta.lastDate} (${scope.meta.sessionCount} sesji, ${scope.meta.spanWeeks} tyg.)`;
-
+    const rotation = m.rotationSummary;
+    const scopeHeader = m.isTemplateDryRun
+      ? "**SYMULACJA SZABLONU** · 4 tygodnie · " + rotation.daysPerWeek + " dni/tydz. · " +
+        rotation.perRoutineWeeklyFreq.map(r => fmtNum(r.perWeek) + "× " + reportText(r.name)).join(" + ")
+      : "Zakres: " + m.dateFrom + " → " + m.dateTo + " (" + m.sessionCount + " sesji siłowych, " + m.journalCount + " wpisów łącznie)";
     const lines = [
-      "# STRIVE DETERMINISTIC EVIDENCE-BASED AUDIT BUNDLE",
+      "# Strive Analyzer · audyt planu",
       scopeHeader,
-      `Wykryty system: **${scope.system.name}** | Częstotliwość: **${scope.meta.freqPerWeek}/tydz.** | Mediana czasu: **${scope.meta.medianDurMin ?? "?"} min** | Gęstość: **${sm.session_density_sets_per_hour ?? "?"} serii/h**`,
-      `Balans: Push:Pull = **${scope.ratios.pushPullRatio}:1** (złożone: **${scope.ratios.compoundPushPullRatio}:1**) | Quads:Hams = **${scope.ratios.quadsHamsRatio}:1** | Udział nóg = **${scope.ratios.lowerSharePct}%**`,
-      `Telemetria: Koszt osiowy maks. = **${sm.session_axial_fatigue_load_max}** | Powtarzalność = **${sm.exercise_repeatability_index}** | RPE logowanie = **${Math.round(hm.rpe_logged_ratio * 100)}%** (mediana ${hm.median_rpe ?? "?"}) | Wykluczone outliery: **${hm.outliers_removed_count}**, ukryte rozgrzewki: **${hm.suspect_hidden_warmup_sets_count}**`,
+      `System: **${m.assessmentAvailable ? scope.system.name : "Brak oceny"}** | Częstotliwość: **${m.freqPerWeek}/tydz.** | Mediana czasu${m.isTemplateDryRun ? " (szacowana)" : ""}: **${m.medianDurMin ?? "?"} min** | Gęstość: **${sm.session_density_sets_per_hour ?? "?"} serii/h**`,
+      `Serie robocze: **${m.totalSets}** · nieprzypisane do partii: **${m.unmappedSets}** · objętość w przeliczeniu na ${m.spanWeeks} tyg.`,
+      `Serie Push: ${scope.ratios.pushSets} · Pull: ${scope.ratios.pullSets} · czworogłowe: ${scope.ratios.quadsSets} serii/tydz. · dwugłowe uda: ${scope.ratios.hamsGlutesSets} serii/tydz. · udział nóg: ${scope.ratios.lowerSharePct}%`,
+      m.isTemplateDryRun
+        ? "Rotacja jest symulacją. Brak danych o wykonaniu, wynikach i rekordach tego planu."
+        : `RPE w ${Math.round(hm.rpe_logged_ratio * 100)}% serii (mediana ${hm.median_rpe ?? "?"}). Wykluczone wartości odstające: ${m.excludedOutliers}. Rozpoznane rozgrzewki: ${m.hiddenWarmups}.`,
       "",
-      "## 1. AKTYWNE REGUŁY SILNIKA DETERMINISTYCZNEGO (ETAP 3)",
     ];
+    if (global.StriveRecommendations?.build) {
+      const cards = global.StriveRecommendations.build(index, scope);
+      if (cards.length) lines.push("## Wskazówki", "");
+      for (const card of cards) {
+        lines.push("### " + reportText(card.title), reportText(card.detail), reportText(card.action), reportText(card.why), "");
+      }
+    }
+    lines.push("## 1. Wyniki reguł", "");
 
     if (scope.edgeFlags.length) {
       for (const f of scope.edgeFlags) {
-        lines.push(`- **[${f.type} · ${f.categoryPl || f.category} · ${f.severityScore}/10] ${f.title}** (\`${f.rule_id}\`): ${f.detail} | *Akcja:* ${f.action}`);
+        lines.push(`- **[${f.type} · ${f.categoryPl || f.category} · ${f.severityScore}/10] ${reportText(f.title)}** (\`${f.rule_id}\`): ${reportText(f.detail)} | *Akcja:* ${reportText(f.action)}`);
       }
     } else {
-      lines.push("- Brak aktywnych flag regułowych.");
+      lines.push(m.assessmentAvailable ? "- Brak aktywnych flag regułowych." : "- Brak danych do oceny przypisania ćwiczeń.");
     }
 
     if (scope.suppressedTraces.length) {
       lines.push("");
       lines.push("### Wyciszone reguły (suppresses_rules)");
       for (const st of scope.suppressedTraces) {
-        lines.push(`- **${st.title}** (${st.target}, \`${st.rule_id}\`) wyciszona przez **${st.suppressedByTitle}** (\`${st.suppressedBy}\`)`);
+        lines.push(`- **${st.title}** (${reportText(st.target)}, \`${st.rule_id}\`) wyciszona przez **${st.suppressedByTitle}** (\`${st.suppressedBy}\`)`);
       }
     }
     lines.push("");
@@ -3091,23 +3134,29 @@
     }
     lines.push("");
 
-    lines.push("## 4. OŚ CZASU MIESIĄC PO MIESIĄCU");
-    lines.push("| Miesiąc | Treningi | Śr./tydz. | Mediana czasu (min) | Serie robocze | PR-y |");
-    lines.push("|---|---:|---:|---:|---:|---:|");
-    for (const m of scope.monthly) {
-      lines.push(`| ${m.month} | ${m.sessions} | ${m.perWeek} | ${m.medianDur ?? "?"} | ${m.workingSets} | ${m.prs} |`);
-    }
-    lines.push("");
-
-    lines.push("## 5. TRAJEKTORIA ĆWICZEŃ (TREND OLS 4W / 8W)");
-    lines.push("| Ćwiczenie | Partia | Kategoria (Ax/SFR) | Serie | Start → Teraz | Peak e1RM | Slope 4w | Slope 8w | Timer |");
-    lines.push("|---|---|---|---:|---|---|---|---|---|");
-    for (const e of scope.exercises) {
-      const s4 = e.e1rmSlope4w !== null ? `${e.e1rmSlope4w > 0 ? "+" : ""}${e.e1rmSlope4w}%/t` : "—";
-      const s8 = e.e1rmSlope8w !== null ? `${e.e1rmSlope8w > 0 ? "+" : ""}${e.e1rmSlope8w}%/t` : "—";
-      lines.push(
-        `| ${e.name} | ${e.buckets[0]} | Ax${e.axialScore}/SFR${e.sfrScore} | ${e.totalSets} | ${fmtNum(e.firstWeight)}×${e.firstReps} → ${fmtNum(e.lastWeight)}×${e.lastReps} | ${fmtNum(e.peakMetric)} | ${s4} | ${s8} | ${e.timerStr} |`
-      );
+    if (m.isTemplateDryRun) {
+      lines.push("## 4. Ćwiczenia w symulacji", "| Ćwiczenie | Partia | Serie w 4 tyg. |", "|---|---|---:|");
+      for (const e of scope.exercises) {
+        lines.push(`| ${reportText(e.name)} | ${e.buckets[0]} | ${e.totalSets} |`);
+      }
+    } else {
+      lines.push("## 4. Miesiące z wpisami", "Rekordy obejmują tylko te powiązane z wybranymi sesjami i ćwiczeniami.");
+      lines.push("", "| Okres | Sesje siłowe | Śr./tydz. | Mediana czasu (min) | Serie robocze | Powiązane PR |");
+      lines.push("|---|---:|---:|---:|---:|---:|");
+      for (const row of scope.monthly) {
+        const period = row.partial ? row.dateFrom + " → " + row.dateTo + " (część miesiąca)" : row.month;
+        lines.push(`| ${period} | ${row.sessions} | ${row.perWeek} | ${row.medianDur ?? "?"} | ${row.workingSets} | ${row.prs} |`);
+      }
+      lines.push("", "## 5. Wyniki ćwiczeń", "Brak porównywalnego obciążenia oznaczono kreską. Trend dotyczy tylko e1RM.", "");
+      lines.push("| Ćwiczenie | Partia | Serie | Start → koniec | Najlepszy wynik | Trend 4 tyg. | Trend 8 tyg. | Przerwa |");
+      lines.push("|---|---|---:|---|---|---|---|---|");
+      const slope = value => value == null ? "—" : (value > 0 ? "+" : "") + value + "%/tydz.";
+      for (const e of scope.exercises) {
+        const peak = e.peakMetric == null ? "—" : fmtNum(e.peakMetric) + " " + e.metricUnit;
+        const entry = (kg, reps) => kg > 0 ? fmtNum(kg) + " kg × " + reps : reps + " powt.";
+        const change = entry(e.firstWeight, e.firstReps) + " → " + entry(e.lastWeight, e.lastReps);
+        lines.push(`| ${reportText(e.name)} | ${e.buckets[0]} | ${e.totalSets} | ${change} | ${peak} | ${slope(e.e1rmSlope4w)} | ${slope(e.e1rmSlope8w)} | ${e.timerStr} |`);
+      }
     }
 
     return lines.join("\n");
@@ -3119,6 +3168,7 @@
     analyzeScope,
     compareScopes,
     renderLlmMarkdown,
+    quickDateWindow,
     fmtNum,
   };
 })(window);
