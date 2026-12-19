@@ -1,0 +1,11 @@
+{
+  "name": "strive-analyzer",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/analytics.cjs tests/plan.cjs tests/recommendations.cjs tests/imports.cjs",
+    "test:browser": "node tests/browser.cjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.1"
+  }
+}
