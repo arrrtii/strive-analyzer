@@ -16,7 +16,7 @@
       "system_id": "fbw",
       "name": "Full Body Workout (FBW)",
       "evaluation_priority": 7,
-      "role_in_engine": "Optymalny system przy 2-3 dniach treningowych w tygodniu",
+      "role_in_engine": "Trening całego ciała przy 2–3 dniach w tygodniu",
       "detection_signature": {
         "logic": "ALL",
         "conditions": [
@@ -70,36 +70,36 @@
         "session_structure_rules": "Rotacja bodźca w wariantach A/B (np. A: Knee Dominant + Horizontal Push + Vertical Pull; B: Hip Hinge + Vertical Push + Horizontal Pull) tak, aby w skali tygodnia każda główna grupa mięśniowa przekraczała MEV bez przekraczania 6-8 serii na grupę w pojedynczej sesji."
       },
       "pros": [
-        "Częstotliwość 2-3x/tydz. maksymalizuje liczbę okresów podwyższonej syntezy białek mięśniowych (MPS trwającej 24-48h) przy minimalnej liczbie wizyt.",
-        "Najwyższy stosunek bodźca do zmęczenia lokalnego (SFR) w skali pojedynczej jednostki dzięki rozbiciu objętości na 2-4 jakościowe serie per partia na sesję (brak lokalnego junk volume).",
-        "Wysoka odporność na wypadnięcie pojedynczej sesji w tygodniu — opuszczony dzień nie powoduje 14-dniowej przerwy dla żadnej partii.",
+        "W dwóch lub trzech sesjach tygodniowo można kilkukrotnie przećwiczyć te same partie.",
+        "Rozkłada serie na kilka dni, dzięki czemu można wykonać mniej serii na partię podczas jednej sesji.",
+        "Po opuszczeniu jednego dnia w planie często zostają inne sesje dla tych samych partii.",
         "Bardzo wysoka częstotliwość nauki wzorców nerwowo-mięśniowych (częstsza ekspozycja techniczna w bojach głównych)."
       ],
       "cons": [
-        "Wysokie skumulowane zmęczenie ośrodkowego układu nerwowego (OUN) i glikolityczne pod koniec sesji, gdy wszystkie duże boje skupiają się jednego dnia.",
-        "Trudność w zmieszczeniu górnych widełek MAV (14-20 serii frakcyjnych/tydz.) dla wszystkich partii przy zaledwie 2 dniach w tygodniu bez wydłużenia treningu powyżej 100 minut.",
-        "Ryzyko przeciążenia prostowników grzbietu przy łączeniu wolnego przysiadu, martwego ciągu i wiosłowania sztangą w jednej jednostce.",
+        "Kilka wymagających ćwiczeń w jednej sesji może utrudniać wykonanie ostatnich serii.",
+        "Przy dwóch dniach tygodniowo zwiększanie liczby serii dla wielu partii może wydłużyć sesje.",
+        "Przysiad, martwy ciąg i wiosłowanie w opadzie na jednej sesji wymagają wielokrotnej pracy prostowników grzbietu.",
         "Małe partie o wysokim MV/MEV (łydki, tył barku, bok barku, biceps) łatwo spadają poniżej MEV przy sztywnych 2 sesjach tygodniowo."
       ],
       "common_user_mistakes": [
         {
-          "mistake": "Trenowanie FBW dzień po dniu bez pełnego dnia regeneracji między sesjami.",
-          "physiological_consequence": "Brak pełnego okna 48h na naprawę mikrouszkodzeń tych samych grup mięśniowych, prostowników grzbietu i stawów.",
+          "mistake": "Powtarzanie wymagających treningów tych samych partii dzień po dniu mimo odczuwanego zmęczenia.",
+          "physiological_consequence": "Krótki odstęp może utrudnić wykonanie kolejnego treningu zgodnie z planem. Warto porównać wyniki i odczuwany wysiłek.",
           "trigger_condition": "same_muscle_lt_36h_violations > 0"
         },
         {
-          "mistake": "Przeciążenie osiowe jednej sesji (ciężki przysiad + RDL/martwy ciąg + wolne wiosło sztangą na jednym treningu).",
-          "physiological_consequence": "Spadek sztywności tułowia i rekrutacji wysokoprogowych jednostek motorycznych w drugiej połowie sesji oraz przeciążenie lędźwi.",
+          "mistake": "Skupienie ciężkiego przysiadu, martwego ciągu i wiosłowania w opadzie na jednym treningu.",
+          "physiological_consequence": "Jeśli trudniej utrzymać technikę, rozważ przeniesienie jednego ćwiczenia na inny dzień.",
           "trigger_condition": "high_axial_lifts_in_session_max >= 2 or session_axial_fatigue_load_max >= 65"
         },
         {
           "mistake": "Rozciąganie sesji ponad 100-110 minut i upychanie zbyt wielu ćwiczeń dodatkowych zamiast wysokiego SFR.",
-          "physiological_consequence": "Narastające zmęczenie centralne OUN obniżające napięcie mechaniczne w ćwiczeniach na ramiona i łydki.",
+          "physiological_consequence": "Przy zmęczeniu może być trudniej zrealizować ćwiczenia zaplanowane na koniec sesji.",
           "trigger_condition": "median_session_duration_min >= 105 or avg_working_sets_per_session >= 26"
         },
         {
           "mistake": "Robienie FBW wyłącznie w układzie klatka-skos lub nogi wyłącznie na prasie bez głębokiego zgięcia kolana.",
-          "physiological_consequence": "Niepełne spektrum hipertrofii czworogłowych i dolnych/środkowych włókien klatki oraz sufit siłowy.",
+          "physiological_consequence": "Podobne warianty mogą ograniczyć różnorodność ruchów. Sprawdź, czy powtórzenie wzorca było zamierzone.",
           "trigger_condition": "duplicate_resistance_profile_sessions_count > 0"
         }
       ],
@@ -119,7 +119,7 @@
       "system_id": "upper_lower",
       "name": "Upper / Lower (Góra / Dół)",
       "evaluation_priority": 6,
-      "role_in_engine": "Złoty standard równowagi hipertroficzno-siłowej przy 4 dniach treningowych w tygodniu",
+      "role_in_engine": "Podział na górę i dół ciała, np. przy czterech dniach treningowych",
       "detection_signature": {
         "logic": "ALL",
         "conditions": [
@@ -168,28 +168,28 @@
         "session_structure_rules": "Rotacja priorytetów: Upper A akcent na wyciskanie poziome i wiosło, Upper B akcent na skos/OHP i podciąganie; Lower A akcent na Knee Dominant + lżejsza praca na dwugłowe, Lower B akcent na Hip Hinge + stabilizowany lub jednostronny ruch kolanowy."
       },
       "pros": [
-        "Pozwala bezproblemowo osiągnąć 10-18 serii frakcyjnych tygodniowo (pełne MAV) dla wszystkich partii bez przekraczania 8-9 serii na mięsień w jednej sesji.",
-        "Całkowicie eliminuje interferencję zmęczenia nóg i dolnych pleców przed wyciskaniem na górę ciała.",
-        "Pozwala na stosowanie superserii antagonistycznych w dni Upper (klatka + plecy, biceps + triceps), skracając czas sesji do 60-75 min bez spadku siły."
+        "Ułatwia podział tygodniowych serii na osobne sesje dla góry i dołu ciała.",
+        "Pozwala oddzielić przysiady i martwe ciągi od wyciskań.",
+        "W dni góry można łączyć ćwiczenia w superserie, np. na biceps i triceps."
       ],
       "cons": [
-        "Dzień Upper grupuje aż 7-8 aktonów i partii mięśniowych, więc ćwiczenia na ramiona i tył/bok barków wykonywane na końcu łatwo cierpią na brak zasobów glikolitycznych i centralnych.",
+        "Przy dużej liczbie ćwiczeń na górę ciała może zabraknąć czasu lub energii na końcowe serie.",
         "Dzień Lower kumuluje wysokie obciążenie psychofizyczne i osiowe, jeśli łączy ciężki przysiad i ciężki martwy ciąg bez kontroli SFR."
       ],
       "common_user_mistakes": [
         {
           "mistake": "Realizowanie planu Upper/Lower przy zaledwie 2 lub 2.5 dniach w tygodniu.",
-          "physiological_consequence": "Spadek częstotliwości stymulacji MPS z optymalnych 2x/tydz. do ok. 1x/tydz. (przerwy 120-168h na partię).",
+          "physiological_consequence": "Przy mniejszej liczbie dni poszczególne partie mogą być ćwiczone rzadziej niż planowano.",
           "trigger_condition": "real_training_days_per_week < 3.0"
         },
         {
           "mistake": "Przeładowanie dnia Upper wariantami wyciskania na klatkę i barki kosztem pracy na grzbiet i tył barków.",
-          "physiological_consequence": "Przewaga rotacji wewnętrznej ramienia, przeciążenie przedniego aktonu barków (przekroczenie MRV = 16 serii) i ciasnota podbarkowa.",
+          "physiological_consequence": "Przewaga serii wypychania opisuje wybór ćwiczeń. Nie określa stanu barku.",
           "trigger_condition": "push_pull_ratio > 1.4 or per_muscle_metrics.front_delts.weekly_sets_fractional > 16.0"
         },
         {
           "mistake": "Łączenie wolnego przysiadu i ciężkiego klasycznego ciągu lub RDL o maksymalnej intensywności na obu dniach Lower.",
-          "physiological_consequence": "Przekroczenie MRV dla prostowników grzbietu i narastające zmęczenie osiowe dolnego odcinka kręgosłupa.",
+          "physiological_consequence": "W kilku ćwiczeniach powtarza się praca prostowników grzbietu. Sprawdź, jak wpływa to na kolejne serie.",
           "trigger_condition": "high_axial_lifts_in_session_max >= 2 and session_axial_fatigue_load_max >= 70"
         }
       ],
@@ -259,27 +259,27 @@
         "session_structure_rules": "Dwa warianty rotacji (P1/P2, Pull1/Pull2, L1/L2) różnicujące profil oporu i kąty pracy, z kontrolą kolejności Pull -> Push -> Legs lub Push -> Pull -> Legs (min. 24h bufor między ciężkimi plecami osiowymi a przysiadem)."
       },
       "pros": [
-        "Czysta separacja biomechaniczna funkcji mięśni: synergistyczne zmęczenie tricepsa i barków zamyka się wewnątrz dnia Push bez przenoszenia na dzień następny.",
-        "Umożliwia bezkonfliktową akumulację 14-22 serii tygodniowo na duże grupy przy krótkim czasie trwania pojedynczej sesji (60-75 min) i wysokim skupieniu."
+        "Pozwala trenować klatkę, triceps i przód barków w ramach jednego dnia wypychania.",
+        "Ułatwia skupienie się na wybranych partiach podczas każdej sesji."
       ],
       "cons": [
-        "Przy spadku realnej frekwencji do 3-4 dni/tydz. częstotliwość spada poniżej 1.4x/tydz., tracąc przewagę powtarzanego okna MPS na rzecz FBW lub Upper/Lower.",
-        "Sześć treningów w tygodniu nakłada skumulowane obciążenie na ścięgna łokci, stożek rotatorów i prostowniki grzbietu (w układzie Pull bezpośrednio przed lub po ciężkich Legs)."
+        "Przy mniejszej liczbie dni cała rotacja może trwać dłużej, niż zakładał plan.",
+        "Wiosłowanie w opadzie i ćwiczenia nóg mogą angażować prostowniki grzbietu w kolejnych dniach."
       ],
       "common_user_mistakes": [
         {
           "mistake": "Realizowanie PPL w schemacie 3 dni w tygodniu (klasyczny błąd niskiej częstotliwości).",
-          "physiological_consequence": "Każda grupa mięśniowa jest trenowana zaledwie 1 raz na 7 dni — dłuższe okresy bez podwyższonego MPS i zbyt duża objętość ładowana na jedną sesję.",
+          "physiological_consequence": "Przy jednej pełnej rotacji tygodniowo większość pracy danej partii może przypadać na jedną sesję.",
           "trigger_condition": "real_training_days_per_week < 4.2"
         },
         {
           "mistake": "Upakowanie 4 wyciskań w jednym dniu Push (>10-12 serii klatki w jednej sesji lub dwa skośne wyciskania tego samego dnia).",
-          "physiological_consequence": "Jałowe junk volume powyżej 9. serii na sesję oraz kumulacja objętości na przedni akton barków powyżej MRV.",
+          "physiological_consequence": "Wiele wyciskań skupia pracę przedniej części barków na jednej sesji.",
           "trigger_condition": "max_working_sets_same_muscle_single_session > 10 or duplicate_resistance_profile_sessions_count > 0"
         },
         {
           "mistake": "Pomijanie dnia Legs (rzadziej 1x/tydz. przy Push/Pull 2x) lub wyrzucanie wzorca hip_hinge na rzecz samych maszyn do prostowania i uginania kolan.",
-          "physiological_consequence": "Spadek udziału nóg poniżej 20% całkowitej objętości i dysproporcja przodu do tyłu uda grożąca przeciążeniem więzadeł kolana.",
+          "physiological_consequence": "Pominięcie dnia nóg zmienia udział serii na dół ciała. Z tych proporcji nie można oszacować ryzyka urazu kolana.",
           "trigger_condition": "lower_body_volume_share_pct < 22.0 or quads_hamstrings_ratio > 2.2"
         }
       ],
@@ -363,27 +363,27 @@
         "session_structure_rules": "W dniach Push główne ćwiczenie Knee Dominant łączone z wyciskaniem klatki/barków i tricepsem; w dniach Pull główne ćwiczenie Hip Hinge lub Leg Curl łączone z wiosłowaniem, ściąganiem drążka i bicepsem, z zachowaniem przerwy regeneracyjnej lub stabilizacją pleców."
       },
       "pros": [
-        "Rozłożenie wymagających ćwiczeń dolnej połowy ciała na 4 krótsze dawki tygodniowo utrzymuje wysoką świeżość psychiczną i wysoki SFR.",
+        "Umożliwia rozłożenie ćwiczeń nóg na kilka krótszych sesji.",
         "Utrzymuje częstotliwość 2x/tydz. na każdą partię ciała bez konieczności wykonywania pełnego FBW."
       ],
       "cons": [
-        "Krytyczne ryzyko zachodzenia zmęczenia osiowego prostowników grzbietu i pośladków, jeśli Pull (martwy ciąg + wiosło sztangą) odbywa się nazajutrz po Push (wolny przysiad).",
-        "Wykonywanie ciężkiego przysiadu na początku Push obniża wyjściową dostępność OUN dla wyciskania na ławce."
+        "Przysiad w dzień wypychania oraz martwy ciąg i wiosłowanie w kolejny dzień mogą angażować prostowniki grzbietu dzień po dniu.",
+        "Jeśli priorytetem jest wyciskanie, warto sprawdzić, czy wykonanie przysiadów wcześniej wpływa na wynik."
       ],
       "common_user_mistakes": [
         {
           "mistake": "Całkowite wycięcie nóg z podziału Push/Pull (trenowanie samej góry w schemacie Push/Pull/Wolne).",
-          "physiological_consequence": "Brak wzorców knee_dominant i hip_hinge oraz drastyczny spadek udziału nóg w tygodniowej objętości.",
+          "physiological_consequence": "Mniej ćwiczeń na nogi może zmienić udział dołu ciała w objętości tygodniowej.",
           "trigger_condition": "lower_body_volume_share_pct < 15.0 or covered_main_patterns_count < 5"
         },
         {
           "mistake": "Brak odstępu regeneracyjnego przy łączeniu wolnego przysiadu na Push i wolnego RDL/wiosła sztangą na Pull dzień po dniu.",
-          "physiological_consequence": "Przewlekłe przeciążenie prostowników grzbietu (erector_spinae powyżej MRV = 16) oraz spadek siły w ciągu.",
+          "physiological_consequence": "Jeśli zmęczenie utrudnia ruch, rozważ inny rozkład tych ćwiczeń w tygodniu.",
           "trigger_condition": "same_muscle_lt_36h_violations > 0 and per_muscle_metrics.erector_spinae.weekly_sets_fractional > 14.0"
         },
         {
           "mistake": "Realizowanie Push/Pull tylko 2 razy w tygodniu.",
-          "physiological_consequence": "Każdy wzorzec i grupa mięśniowa dostaje bodziec tylko 1x/tydz.",
+          "physiological_consequence": "Przy dwóch sesjach tygodniowo każdy wariant można wykonać raz.",
           "trigger_condition": "real_training_days_per_week < 3.0"
         }
       ],
@@ -458,27 +458,27 @@
         "session_structure_rules": "Wyraźna polaryzacja doboru ćwiczeń: dni Power oparte na bojach wolnych o dużym napięciu mechanicznym (1-3 RIR, długie przerwy 150-240s), dni Hypertrophy oparte na maszynach, hantlach i wyciągach o wysokim SFR oraz małym obciążeniu osiowym."
       },
       "pros": [
-        "Łączy adaptacje nerwowo-mięśniowe i wysokie napięcie mechaniczne dużych ciężarów (Power) z objętością metaboliczno-mechaniczną o małym koszcie stawowym (Hypertrophy).",
+        "Łączy dni z większym ciężarem i dni z większą liczbą powtórzeń.",
         "Utrzymuje częstotliwość 2x/tydz. przy naturalnej rotacji kątów, zakresów powtórzeń i profili oporu."
       ],
       "cons": [
-        "System o największym ryzyku przekroczenia MRV i wypalenia OUN, jeśli dni Power są trenowane do absolutnego upadku (RPE 10), a dni Hypertrophy zachowują maksymalną objętość.",
-        "Wymaga planowanego deloadu co 5-7 tygodni."
+        "Wysoki wysiłek w dniach siłowych może utrudnić realizację pozostałych sesji.",
+        "Potrzebę lżejszego tygodnia warto oceniać na podstawie przebiegu treningów, odczuwanego zmęczenia i celu bloku."
       ],
       "common_user_mistakes": [
         {
-          "mistake": "Trenowanie ciężkich wielostawów w dni Power do załamania mięśniowego w każdej serii (RPE 9.5-10).",
-          "physiological_consequence": "Kumulacja zmęczenia centralnego rozbijająca jakość pracy hipertroficznej w drugiej połowie tygodnia.",
+          "mistake": "Wysokie RPE większości serii wielostawowych w dniach siłowych.",
+          "physiological_consequence": "Przy narastającym zmęczeniu warto sprawdzić jakość pracy w drugiej połowie tygodnia.",
           "trigger_condition": "compound_sets_at_failure_ratio >= 0.65"
         },
         {
           "mistake": "Powielanie ciężkich bojów osiowych również w dniach Hypertrophy zamiast maszyn i ćwiczeń wspieranych (wysoki SFR).",
-          "physiological_consequence": "Przekroczenie progu obciążenia osiowego dwukrotnie w ciągu jednego tygodnia dla kręgosłupa i bioder.",
+          "physiological_consequence": "Wymagające ćwiczenia obciążające tułów powtarzają się w kilku sesjach.",
           "trigger_condition": "session_axial_fatigue_load_max >= 70 and high_axial_lifts_in_session_max >= 2"
         },
         {
           "mistake": "Brak kontroli nad całkowitą liczbą serii roboczych w dniach Hypertrophy (>20 serii na partię w skali tygodnia).",
-          "physiological_consequence": "Przekroczenie MRV dla klatki, ramion lub czworogłowych przy spadku tempa przyrostu e1RM.",
+          "physiological_consequence": "Porównaj liczbę serii i trend wyników z założeniami tego bloku treningowego.",
           "trigger_condition": "per_muscle_metrics.chest.weekly_sets_fractional > 22.0 or per_muscle_metrics.quads.weekly_sets_fractional > 22.0"
         }
       ],
@@ -518,9 +518,9 @@
         "weekly_distribution_pattern": "Chest+Back / Shoulders+Arms / Legs / Chest+Back / Shoulders+Arms / Legs / Wolne (72h między powtórzeniem tej samej jednostki)."
       },
       "target_user": {
-        "experience_level": "Zaawansowani o dobrej wydolności regeneracyjnej",
+        "experience_level": "Osoby przyzwyczajone do częstych treningów",
         "primary_goals": ["priorytetyzacja barków i ramion przy zachowaniu pełnej objętości torsu", "wysokie MAV na górę ciała"],
-        "constraints_fit": "6 dni treningowych w tygodniu oraz brak przewlekłych kontuzji stawów barkowych i łokciowych."
+        "constraints_fit": "Możliwość zaplanowania sześciu sesji tygodniowo w pełnej rotacji."
       },
       "mandatory_requirements": {
         "required_movement_patterns": [
@@ -551,24 +551,24 @@
         "Naturalny potencjał superserii antagonistycznych w dniach Klatka+Plecy oraz Biceps+Triceps, co mocno podnosi gęstość sesji."
       ],
       "cons": [
-        "Poważny konflikt regeneracyjny stawów i mięśni ramion: w dzień Klatka+Plecy biceps i triceps/przedni bark pracują jako synergiści (0.5), a już w kolejnym dniu są bezpośrednio atakowane w dzień Barki+Ramiona (<24-36h przerwy).",
-        "Bardzo wysokie ryzyko przekroczenia MRV przedniego aktonu barków (front_delts > 16 serii frakcyjnych/tydz.) i zapalenia ścięgien łokcia.",
-        "Połączenie Klatki i Pleców w jednej sesji wymaga żelaznej kondycji i kontroli zmęczenia osiowego przed dniem Nóg."
+        "Biceps, triceps i przód barków mogą pracować pośrednio w dniu klatki i pleców, a bezpośrednio już na kolejnym treningu.",
+        "Łącząc wyciskania i izolacje ramion, warto uwzględnić serie pośrednie.",
+        "Trening klatki i pleców w jednej sesji może trwać długo."
       ],
       "common_user_mistakes": [
         {
           "mistake": "Wykonywanie ciężkiego OHP i licznych wyciskań dzień po dniu po treningu Klatka+Plecy.",
-          "physiological_consequence": "Przekroczenie MRV dla przedniego aktonu barków (wyciskania klatki + bezpośrednie wyciskanie nad głowę) oraz spadek siły przez niedoregenerowany triceps.",
+          "physiological_consequence": "Przednia część barków i triceps mogą uczestniczyć w kilku rodzajach wyciskań w kolejnych dniach.",
           "trigger_condition": "per_muscle_metrics.front_delts.weekly_sets_fractional > 16.0 or per_muscle_metrics.triceps.weekly_sets_fractional > 20.0"
         },
         {
-          "mistake": "Zbyt krótkie odstępy i realizacja Arnold Split 4 dni z rzędu lub 6 dni bez pilnowania regeneracji synergistów.",
-          "physiological_consequence": "Nakładające się mikrouszkodzenia stawu ramiennego i prostowników łokcia, gdy ciężki dzień Barki+Ramiona poprzedza kolejny dzień Klatka+Plecy bez przerwy.",
+          "mistake": "Kilka dni treningu z rzędu mimo trudności z realizacją kolejnych sesji.",
+          "physiological_consequence": "Kolejne treningi mogą angażować te same partie. Sprawdź, czy odczuwany wysiłek i wyniki są zgodne z planem.",
           "trigger_condition": "same_muscle_lt_36h_violations >= 3"
         },
         {
           "mistake": "Przeładowanie dnia Klatka+Plecy >28 seriami roboczymi, co obniża jakość ćwiczeń pleców i zmusza do ucinania końcówki sesji.",
-          "physiological_consequence": "Junk volume sesyjne i drastyczny spadek rekrutacji włókien grzbietu pod koniec sesji.",
+          "physiological_consequence": "Jeśli trudniej wykonać końcowe ćwiczenia pleców, rozważ zmianę kolejności lub podział serii.",
           "trigger_condition": "max_working_sets_in_single_session > 28 or last_exercise_truncation_rate >= 0.25"
         }
       ],
@@ -588,7 +588,7 @@
       "system_id": "bro_split",
       "name": "Bro Split (1 partia / dzień — punkt odniesienia niskiej częstotliwości)",
       "evaluation_priority": 8,
-      "role_in_engine": "Kontrprzykład niskiej częstotliwości (1x/tydz.) wykorzystywany do diagnozy junk volume sesyjnego i suboptymalnego MPS",
+      "role_in_engine": "Przykład podziału, w którym większość bezpośredniej pracy danej partii przypada na jeden dzień",
       "detection_signature": {
         "logic": "ALL",
         "conditions": [
@@ -607,9 +607,9 @@
         "weekly_distribution_pattern": "5 niezależnych jednostek partii w tygodniu — każda główna grupa trenowana bezpośrednio zaledwie 1 raz na 7 dni."
       },
       "target_user": {
-        "experience_level": "Zaawansowani kulturyści o ekstremalnie dużych obciążeniach roboczych wymagający 5-7 dni regeneracji lub osoby trenujące wyłącznie rekreacyjnie pod pompę mięśniową",
+        "experience_level": "Osoby preferujące osobne dni dla wybranych partii mięśniowych",
         "primary_goals": ["hipertrofia izolowana z wysoką lokalną koncentracją", "punkt odniesienia do wykrywania błędów dystrybucji objętości"],
-        "constraints_fit": "Osoby preferujące 5 krótszych sesji skupionych na jednym regionie mimo niższej efektywności MPS."
+        "constraints_fit": "Możliwość regularnych treningów w podziale na partie."
       },
       "mandatory_requirements": {
         "required_movement_patterns": [
@@ -640,24 +640,24 @@
         "Niskie zmęczenie systemowe w dni małych partii (dzień Ramion lub Barków)."
       ],
       "cons": [
-        "Częstotliwość 1x/tydz. marnuje okno syntezy białek (MPS wygasa po 24-48h, pozostawiając 4-5 dni w tygodniu bez bezpośredniego bodźca).",
-        "Wysokie ryzyko jałowego junk volume: próba dobicia do 14-16 serii w skali tygodnia na jednej sesji oznacza przekroczenie produktywnego sufitu 8-10 serii/sesję.",
-        "Słabsze utrzymanie adaptacji techniczno-siłowych z powodu rzadkiej ekspozycji nerwowej (co 7 dni)."
+        "Opuszczenie dnia danej partii może znacznie wydłużyć przerwę między jej treningami.",
+        "Skupienie wielu serii jednej partii na jednym treningu może utrudnić wykonanie ostatnich serii.",
+        "Przy jednym treningu danego ruchu w tygodniu jest mniej okazji do ćwiczenia techniki."
       ],
       "common_user_mistakes": [
         {
           "mistake": "Upchnięcie 14-24 serii na klatkę lub plecy w jednym dniu w celu osiągnięcia MAV w skali tygodnia.",
-          "physiological_consequence": "Serie powyżej 9-10 w jednej sesji generują nieproporcjonalnie wysokie uszkodzenia mięśni i obrzęk przy minimalnym wzroście MPS (junk volume).",
+          "physiological_consequence": "Sprawdź jakość ostatnich serii. Sama liczba serii nie pozwala określić ich skuteczności.",
           "trigger_condition": "max_working_sets_same_muscle_single_session > 10"
         },
         {
           "mistake": "Dublowanie 3-4 ćwiczeń o tym samym profilu oporu na jednej sesji (np. wyciskanie sztangi płasko + hantle płasko + maszyna płasko + Smith).",
-          "physiological_consequence": "Przeciążenie tych samych włókien i przyczepów bez nowego kąta stymulacji.",
+          "physiological_consequence": "Powtarzanie podobnych ruchów ogranicza różnorodność ćwiczeń i może być zamierzone.",
           "trigger_condition": "duplicate_resistance_profile_sessions_count >= 1"
         },
         {
           "mistake": "Skrajna dysproporcja góra vs dół (4 dni góry ciała kontra 1 okrojony dzień nóg lub zupełne pomijanie nóg).",
-          "physiological_consequence": "Niewystarczająca objętość dolnej połowy ciała poniżej MV/MEV i brak balansu strukturalnego.",
+          "physiological_consequence": "Mniejszy udział serii na dół ciała warto porównać z celem bloku.",
           "trigger_condition": "lower_body_volume_share_pct < 20.0"
         }
       ],
@@ -725,32 +725,32 @@
         "session_structure_rules": "Główny bój siłowy jako pierwsze ćwiczenie po pełnej rozgrzewce (zakres 1-5 powt. z zapasem 1-2 RIR poza seriami AMRAP), wsparty proporcją przyciągania >= 1:1.2 względem wyciskania oraz cyklicznym deloadem co 4-7 tygodni."
       },
       "pros": [
-        "Maksymalizuje adaptację nerwowo-mięśniową, synchronizację jednostek motorycznych i sztywność techniczną w bojach głównych.",
-        "Ustrukturyzowana matematyczna progresja (fale tygodniowe lub TM) skutecznie chroni przed chaosem doboru ćwiczeń (program hopping)."
+        "Ułatwia regularną praktykę głównych ćwiczeń z dużymi obciążeniami.",
+        "Zaplanowane zmiany ciężaru i powtórzeń ułatwiają porównywanie kolejnych sesji."
       ],
       "cons": [
-        "Niskie zakresy (1-5 powt.) przy małej liczbie serii dają mniejszy wolumen efektywnych powtórzeń hipertroficznych dla ramion, boków barków i łydek bez akcesoriów typu BBB/T3.",
-        "Wysoki koszt osiowy (zwłaszcza w dniach objętościowych typu Texas Method 5x5) i ryzyko wypalenia stawowego przy zbyt agresywnym ciężarze startowym."
+        "Przy koncentracji na głównych bojach może zostać mniej czasu na ćwiczenia dodatkowe.",
+        "Zbyt duży ciężar początkowy może utrudnić realizację założonej progresji."
       ],
       "common_user_mistakes": [
         {
           "mistake": "Ignorowanie pracy przyciągającej i tyłu barków przy wysokim wolumenie ciężkiego wyciskania leżąc i OHP.",
-          "physiological_consequence": "Przewaga wypychania powyżej 1.25:1 przy dużych ciężarach prowadzi do niestabilności łopatki i kontuzji stożka rotatorów.",
+          "physiological_consequence": "W zapisie jest więcej serii wypychania niż przyciągania. Sama proporcja nie określa stanu barków.",
           "trigger_condition": "push_pull_ratio > 1.25 or compound_push_pull_ratio > 1.25"
         },
         {
           "mistake": "Stałe dopychanie serii głównych do absolutnego upadku technicznego (RPE 9.5-10) bez deloadów.",
-          "physiological_consequence": "Załamanie formy technicznej, przeciążenie OUN i wielotygodniowy regres siły.",
+          "physiological_consequence": "Przy większym wysiłku może być trudniej powtórzyć wynik i utrzymać technikę w kolejnych seriach.",
           "trigger_condition": "compound_sets_at_failure_ratio >= 0.65"
         },
         {
-          "mistake": "Zbyt mało izolacji hipertroficznych i brak objętości MEV/MAV dla partii niebędących priorytetem trójboju (łydki, bok barku, biceps).",
-          "physiological_consequence": "Spadek wielu grup pomocniczych poniżej progu wzrostu MEV mimo ciężkich bojów głównych.",
+          "mistake": "Niewiele ćwiczeń na partie dodatkowe, takie jak łydki, bok barku i biceps.",
+          "physiological_consequence": "Jeśli te partie są Twoim priorytetem, sprawdź ich udział w ćwiczeniach głównych i dodatkowych.",
           "trigger_condition": "per_muscle_metrics.side_delts.weekly_sets_fractional < 6.0 or per_muscle_metrics.calves.weekly_sets_fractional < 6.0"
         },
         {
           "mistake": "Wykonywanie w tym samym dniu dwóch skrajnie osiowych bojów (ciężki przysiad 5x5 + ciężki martwy ciąg).",
-          "physiological_consequence": "Przeciążenie prostowników i gwałtowny spadek techniki ciągu przez wstępne zmęczenie centralne.",
+          "physiological_consequence": "Zmęczenie po wcześniejszych ćwiczeniach może utrudniać wykonanie martwego ciągu zgodnie z planem.",
           "trigger_condition": "high_axial_lifts_in_session_max >= 2 and session_axial_fatigue_load_max >= 70"
         }
       ],

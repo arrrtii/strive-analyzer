@@ -6,18 +6,18 @@
   const Parser = window.StriveParser;
 
   const STRICT_AUDIT_PROMPT = `# ROLA I CEL
-Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowania treningu siłowego (Evidence-Based Training). Przeanalizuj załączony plik \`strive_llm.md\` (znormalizowane dane z aplikacji Strive wraz z wykrytymi flagami brzegowymi i wyliczonymi proporcjami) oraz dostarcz konkretną diagnozę bez lania wody i pustych pochwał.
+Przeanalizuj dane z raportu Strive. Oddziel obserwacje od przypuszczeń i plany od wykonanych treningów. Progi i proporcje serii są orientacyjne. Nie wnioskuj z nich o stanie zdrowia, ryzyku urazu, przyroście mięśni ani indywidualnej zdolności do regeneracji. Oznacz braki danych. Dla każdej rekomendacji wyjaśnij jej związek z celem użytkownika i podaj sprawdzalne źródło naukowe. Jeśli brakuje podstaw, pomiń zalecenie.
 
 # FORMAT ODPOWIEDZI (STRICT OUTPUT)
-## 1. Werdykt i profil planu
+## 1. Profil planu i zakres danych
 - **Wykryty system:** [...]
-- **Status ogólny:** [Skuteczny / Dobry z drobnymi wadami / Wymaga przebudowy / Brak danych do oceny wyników]
+- **Zgodność z celem:** [Opisz na podstawie zapisów lub zaznacz brak danych]
 - **Podsumowanie w 2 zdaniach:** [...]
 ## 2. Co działa (Plusy)
-## 3. Wykryte problemy i ryzyka (Minusy — Krytyczne i Do poprawy)
+## 3. Obserwacje do sprawdzenia
 ## 4. Audyt wzorców ruchowych i objętości (Tabela: Partia / Wzorzec | Serie/tydz. | Częstotliwość | Ocena)
 ## 5. Analiza rezultatów i progresji (z uwzględnieniem luk czasowych i outlierów)
-## 6. Plan naprawczy (Top 3–5 zmian do wdrożenia: Co zmienić -> Co dodać -> Dlaczego fizjologicznie)
+## 6. Możliwe zmiany i sposób weryfikacji ich efektu
 ## 7. Ograniczenia danych i anomalie`;
 
   const state = {
@@ -66,13 +66,13 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
 
   function tagClass(val) {
     if (!val) return "tag-info";
-    if (val === "PROGRES" || val === "SUPER_PROGRES" || val === "Optymalna" || val === "Optymalna (MAV)" || val === "Górne MAV" || val === "good") {
+    if (val === "PROGRES" || val === "SUPER_PROGRES" || val === "W zakresie modelu" || val === "Zakres MAV" || val === "MAV–MRV" || val === "good") {
       return "tag-progres";
     }
     if (val === "Umiarkowana (MEV)") {
       return "tag-mev";
     }
-    if (val === "STAGNACJA" || val === "Niska" || val === "Wysoka" || val === "warning" || String(val).startsWith("Podtrzymanie")) {
+    if (val === "STAGNACJA" || val === "Niska" || val === "Wysoka" || val === "warning" || String(val).startsWith("MV–MEV")) {
       return "tag-stagnacja";
     }
     if (val === "REGRES" || val === "REGRES_PRZEMECZENIE" || val === "Brak" || val === "critical" || String(val).startsWith("Poniżej MV") || String(val).startsWith("Powyżej MRV")) {
@@ -590,12 +590,6 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
       ? (kbMatch.ideal_frequency.days_per_week || `${kbMatch.ideal_frequency.days_per_week_min}–${kbMatch.ideal_frequency.days_per_week_max}`)
       : null;
 
-    const ppWarn = !rat.pushSets && !rat.pullSets ? "tag-info" :
-      !rat.pushSets || !rat.pullSets || rat.pushPullRatio > 1.45 ? "tag-regres" : "tag-progres";
-    const qhWarn = !rat.quadsSets && !rat.hamsGlutesSets ? "tag-info" :
-      !rat.quadsSets || !rat.hamsGlutesSets || rat.quadsHamsRatio > 2.2 ? "tag-stagnacja" : "tag-progres";
-    const legWarn = rat.lowerSharePct < 20 ? "tag-stagnacja" : "tag-info";
-
     const brief = state.scoped.actionBrief;
     const topIssue = (state.scoped.edgeFlags || []).find((f) => f.type === "CON" || f.type === "WARNING");
     const briefHtml = brief
@@ -615,20 +609,21 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
       <div class="ratio-grid">
         <div class="mini-box">
           <div class="k">Push : Pull</div>
-          <div class="v"><span class="tag ${ppWarn}">${esc(rat.pushPullLabel)}</span></div>
+          <div class="v"><span class="tag tag-info">${esc(rat.pushPullLabel)}</span></div>
           <div class="muted">${rat.pushSets} : ${rat.pullSets} serii</div>
         </div>
         <div class="mini-box">
           <div class="k">Przód : Tył uda</div>
-          <div class="v"><span class="tag ${qhWarn}">${esc(rat.quadsHamsLabel)}</span></div>
+          <div class="v"><span class="tag tag-info">${esc(rat.quadsHamsLabel)}</span></div>
           <div class="muted">${fmtNum(rat.quadsSets)} : ${fmtNum(rat.hamsGlutesSets)} s/tydz.</div>
         </div>
         <div class="mini-box">
           <div class="k">Nogi / Złożone</div>
-          <div class="v"><span class="tag ${legWarn}">${rat.lowerSharePct}%</span> / ${sys.compoundSharePct ?? 0}%</div>
+          <div class="v"><span class="tag tag-info">${rat.lowerSharePct}%</span> / ${sys.compoundSharePct ?? 0}%</div>
           <div class="muted">${m.sessionDensity !== null ? fmtNum(m.sessionDensity) + " s/h" : `Śr. ${fmtNum(m.avgWorkingSets)} s/sesję`}</div>
         </div>
       </div>
+      <p class="muted">Proporcje dotyczą serii w wybranym zakresie. Nie mierzą siły mięśni ani ryzyka urazu. Porównaj je z celem planu i sprawdź, czy filtr obejmuje całą rotację.</p>
       ${briefHtml}
     `;
 
@@ -864,11 +859,11 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
       `
       : "";
 
-    // Volume bars scaled per muscle group against its own physiological MRV (100% = MRV)
+    // Volume bars use the model reference for each muscle group.
     const shortVolZone = (z) => {
-      if (z === "Optymalna (MAV)") return "MAV";
+      if (z === "Zakres MAV") return "MAV";
       if (z === "Umiarkowana (MEV)") return "MEV";
-      if (z.startsWith("Podtrzymanie")) return "Podtrzym.";
+      if (z.startsWith("MV–MEV")) return "MV–MEV";
       if (z.startsWith("Poniżej MV")) return "< MV";
       if (z.startsWith("Powyżej MRV")) return "> MRV";
       return z;
@@ -877,9 +872,9 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
     if (volSubEl) {
       const scaleTxt = m.volumeScaleLabel ? ` · ${m.volumeScaleLabel}` : "";
       if (m.isTemplateDryRun && m.rotationSummary) {
-        volSubEl.textContent = `${m.rotationSummary.daysPerWeek}×/tydz.${scaleTxt} · Kreska MEV, tło MAV`;
+        volSubEl.textContent = `${m.rotationSummary.daysPerWeek}×/tydz.${scaleTxt} · Orientacyjne progi modelu · kreska MEV, tło MAV`;
       } else {
-        volSubEl.textContent = `${fmtNum(m.freqPerWeek)}×/tydz.${scaleTxt} · Kreska MEV, tło MAV`;
+        volSubEl.textContent = `${fmtNum(m.freqPerWeek)}×/tydz.${scaleTxt} · Orientacyjne progi modelu · kreska MEV, tło MAV`;
       }
     }
 
@@ -895,7 +890,7 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
       if (v.zoneCode === "ABOVE_MRV") barCls = "over";
       else if (v.zoneCode === "BELOW_MV" && v.mv > 0) barCls = "low";
       else if (v.zone === "Umiarkowana (MEV)") barCls = "mev";
-      else if (v.zone === "Optymalna (MAV)" || v.zone === "Górne MAV" || v.zoneCode === "UPPER_MAV") barCls = "ok";
+      else if (v.zone === "Zakres MAV" || v.zone === "MAV–MRV" || v.zoneCode === "UPPER_MAV") barCls = "ok";
 
       const synTxt = v.synergistPerWeek > 0 ? `${fmtNum(v.directPerWeek)}+${fmtNum(v.synergistPerWeek)}` : `${fmtNum(v.directPerWeek)}`;
       const barTitle = `${v.bucket}: ${fmtNum(v.perWeek)}/${v.mrv} MRV (${synTxt}) · MEV ${v.mev} · MAV ${v.mavMin}–${v.mavMax}`;
@@ -1001,7 +996,7 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
     });
 
     const typeLabel = (f) => {
-      if (f.type === "CON") return f.severityScore >= 7 ? "KRYTYCZNE" : "BŁĄD";
+      if (f.type === "CON") return "SPRAWDŹ";
       if (f.type === "WARNING") return "UWAGA";
       if (f.type === "PRO") return "PLUS";
       return "INFO";

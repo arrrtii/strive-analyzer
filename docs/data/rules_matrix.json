@@ -25,7 +25,7 @@
   "rules": [
     {
       "rule_id": "VOL_BELOW_MV_DETRAINING",
-      "title": "Krytycznie niska objętość (poniżej progu utrzymania MV)",
+      "title": "Objętość poniżej punktu odniesienia MV",
       "category": "VOLUME_DISTRIBUTION",
       "type": "CON",
       "severity": 8,
@@ -47,13 +47,13 @@
       },
       "suppresses_rules": ["VOL_BETWEEN_MV_AND_MEV"],
       "suppression_scope": "same_muscle",
-      "physiology_basis": "Objętość poniżej progu utrzymania (MV) przy braku dodatniego trendu siłowego prowadzi do stopniowej atrofii włókien i utraty adaptacji.",
-      "message_template": "Krytycznie niska objętość dla partii {{muscle_group}}: {{weekly_sets_fractional}} serii frakc./tydz. (poniżej progu utrzymania MV = {{mv_sets}} serii).",
-      "actionable_fix": "Dodaj co najmniej {{sets_needed_for_mev}} serie robocze w tygodniu dla {{muscle_group}} lub wprowadź 1 bezpośrednie ćwiczenie o wysokim SFR (np. w drugim dniu rotacji)."
+      "physiology_basis": "MV to umowny punkt odniesienia w modelu. Sama liczba serii nie pozwala stwierdzić, czy tracisz masę mięśniową.",
+      "message_template": "{{muscle_group}} · {{weekly_sets_fractional}} serii frakcyjnych tygodniowo przy MV równym {{mv_sets}}.",
+      "actionable_fix": "Sprawdź kompletność zapisów i przypisanie ćwiczeń. Jeśli to Twój priorytet i wyniki stoją w miejscu, rozważ stopniowe zwiększenie liczby serii."
     },
     {
       "rule_id": "VOL_BETWEEN_MV_AND_MEV",
-      "title": "Objętość tylko na podtrzymanie (poniżej progu wzrostu MEV)",
+      "title": "Objętość między MV a MEV",
       "category": "VOLUME_DISTRIBUTION",
       "type": "WARNING",
       "severity": 5,
@@ -76,13 +76,13 @@
       },
       "suppresses_rules": [],
       "suppression_scope": "same_muscle",
-      "physiology_basis": "Strefa między MV a MEV wystarcza do utrzymania wypracowanej masy (np. na redukcji), lecz u większości osób nie generuje hipertrofii.",
-      "message_template": "Partia {{muscle_group}} znajduje się w strefie podtrzymania: {{weekly_sets_fractional}} serii frakc./tydz. (MEV = {{mev_sets}}, brak wyraźnego wzrostu e1RM){{volume_shortfall_reason}}.",
-      "actionable_fix": "Jeśli {{muscle_group}} jest Twoim priorytetem hipertroficznym, podnieś objętość do minimum {{mev_sets}}–{{mav_sets_min}} serii frakcyjnych tygodniowo."
+      "physiology_basis": "MV i MEV to orientacyjne wartości dla grupy mięśniowej. Indywidualna odpowiedź na trening może się różnić.",
+      "message_template": "{{muscle_group}} · {{weekly_sets_fractional}} serii frakcyjnych tygodniowo przy MEV równym {{mev_sets}}{{volume_shortfall_reason}}.",
+      "actionable_fix": "Porównaj wyniki z poprzednim blokiem. Jeśli chcesz poświęcić tej partii więcej czasu, zaplanuj dodatkowe serie i obserwuj efekty."
     },
     {
       "rule_id": "VOL_OPTIMAL_MAV_ZONE",
-      "title": "Optymalna objętość wzrostowa (strefa MAV)",
+      "title": "Objętość w zakresie MAV",
       "category": "VOLUME_DISTRIBUTION",
       "type": "PRO",
       "severity": 2,
@@ -98,13 +98,13 @@
       },
       "suppresses_rules": [],
       "suppression_scope": "same_muscle",
-      "physiology_basis": "Objętość w oknie MAV rozłożona na minimum 1.5-2 sesje tygodniowo bez przekraczania limitu na jedną sesję maksymalizuje syntezę białek (MPS).",
-      "message_template": "Optymalna strefa MAV dla {{muscle_group}}: {{weekly_sets_fractional}} serii frakc./tydz. (widełki {{mav_sets_min}}–{{mav_sets_max}}) przy częstotliwości {{fractional_frequency_per_week}}/tydz.",
-      "actionable_fix": "Utrzymaj aktualną liczbę serii dla {{muscle_group}} i progresuj ciężarem lub powtórzeniami do momentu zatrzymania trendu."
+      "physiology_basis": "Zakres MAV ułatwia porównanie treningów z założeniami modelu. Nie wyznacza indywidualnie najlepszej liczby serii.",
+      "message_template": "{{muscle_group}} · {{weekly_sets_fractional}} serii frakcyjnych tygodniowo (MAV {{mav_sets_min}}–{{mav_sets_max}}), częstotliwość {{fractional_frequency_per_week}} razy w tygodniu.",
+      "actionable_fix": "Jeśli wyniki poprawiają się zgodnie z celem, możesz utrzymać tę objętość."
     },
     {
       "rule_id": "VOL_SESSION_JUNK_VOLUME",
-      "title": "Za dużo serii na jednej sesji (junk volume)",
+      "title": "Wiele serii tej samej partii na jednej sesji",
       "category": "VOLUME_DISTRIBUTION",
       "type": "CON",
       "severity": 7,
@@ -117,13 +117,13 @@
       },
       "suppresses_rules": [],
       "suppression_scope": "same_muscle",
-      "physiology_basis": "Powyżej 8–10 serii na jedną grupę mięśniową podczas jednej sesji rekrutacja włókien drastycznie spada, a rośnie jedynie uszkodzenie mięśni i objętość śmieciowa.",
-      "message_template": "Objętość śmieciowa w jednej sesji dla {{muscle_group}}: aż {{max_direct_sets_per_session}} bezpośrednich serii (limit produktywny = {{max_effective_sets_per_session}} serii/sesję){{session_junk_example}}.",
-      "actionable_fix": "Przenieś nadmiarowe serie powyżej {{max_effective_sets_per_session}} z tego dnia na drugą jednostkę treningową w tygodniu zamiast dokładać na jednej sesji."
+      "physiology_basis": "Przy większej liczbie serii warto sprawdzić jakość ostatnich powtórzeń. Próg aplikacji nie rozstrzyga o skuteczności konkretnej serii.",
+      "message_template": "{{muscle_group}} · {{max_direct_sets_per_session}} serii bezpośrednich na jednej sesji przy progu modelu {{max_effective_sets_per_session}}{{session_junk_example}}.",
+      "actionable_fix": "Jeśli pod koniec treningu trudno utrzymać technikę, rozważ przeniesienie części serii na inny dzień."
     },
     {
       "rule_id": "VOL_WEEKLY_ABOVE_MRV_OVERREACHING",
-      "title": "Przekroczony limit regeneracji (MRV) bez progresu",
+      "title": "Objętość powyżej MRV bez wyraźnego wzrostu e1RM",
       "category": "VOLUME_DISTRIBUTION",
       "type": "CON",
       "severity": 8,
@@ -144,13 +144,13 @@
       },
       "suppresses_rules": ["VOL_OPTIMAL_MAV_ZONE"],
       "suppression_scope": "same_muscle",
-      "physiology_basis": "Przekroczenie maksymalnej objętości regeneracyjnej (MRV) przy braku progresu siłowego oznacza, że koszt naprawy przewyższa możliwości adaptacyjne tkanek.",
-      "message_template": "Przekroczenie MRV dla {{muscle_group}}: {{weekly_sets_fractional}} serii frakc./tydz. (limit MRV = {{mrv_sets}}) przy braku wyraźnego wzrostu e1RM.",
-      "actionable_fix": "Zetnij objętość dla {{muscle_group}} o 30–40% do przedziału {{mav_sets_min}}–{{mav_sets_max}} serii i zastosuj 7-dniowy deload."
+      "physiology_basis": "MRV jest punktem odniesienia w aplikacji. Z samych serii i trendu e1RM nie da się ustalić granicy regeneracji.",
+      "message_template": "{{muscle_group}} · {{weekly_sets_fractional}} serii frakcyjnych tygodniowo przy MRV równym {{mrv_sets}}. Brak wyraźnego wzrostu e1RM.",
+      "actionable_fix": "Sprawdź, czy zmienił się cel lub dobór ćwiczeń. Jeśli odczuwasz narastające zmęczenie, rozważ czasowe zmniejszenie objętości i obserwuj wyniki."
     },
     {
       "rule_id": "VOL_APPARENT_UNDERVOLUME_SYNERGIST_OK",
-      "title": "Mało serii bezpośrednich — partia nadrabia jako synergista",
+      "title": "Praca pośrednia w ćwiczeniach wielostawowych",
       "category": "VOLUME_DISTRIBUTION",
       "type": "INFO",
       "severity": 2,
@@ -165,13 +165,13 @@
       },
       "suppresses_rules": ["VOL_BELOW_MV_DETRAINING", "VOL_BETWEEN_MV_AND_MEV"],
       "suppression_scope": "same_muscle",
-      "physiology_basis": "Małe grupy mięśniowe (triceps, biceps, przedni akton barku) otrzymują istotny bodziec mechaniczny jako synergiści (waga 0.5) podczas wielostawowych wyciskań i przyciągań.",
-      "message_template": "Objętość pozorna skorygowana synergistami dla {{muscle_group}}: tylko {{weekly_sets_direct}} serii bezpośrednich, ale {{weekly_sets_fractional}} serii frakcyjnych (powyżej MEV = {{mev_sets}}).",
-      "actionable_fix": "Nie dokładaj na siłę izolacji na {{muscle_group}}, dopóki ruchy wielostawowe zapewniają pokrycie powyżej MEV i notujesz progres."
+      "physiology_basis": "Aplikacja zalicza część serii mięśniom pomocniczym z wagą 0,5. To przybliżony sposób liczenia pracy poszczególnych partii.",
+      "message_template": "{{muscle_group}} · {{weekly_sets_direct}} serii bezpośrednich, po uwzględnieniu udziału pośredniego {{weekly_sets_fractional}} serii frakcyjnych (MEV {{mev_sets}}).",
+      "actionable_fix": "Przed dodaniem izolacji uwzględnij też udział tej partii w innych ćwiczeniach i sprawdź, czy realizujesz swój cel."
     },
     {
       "rule_id": "VOL_FRONT_DELT_EXCESS_ACCUMULATION",
-      "title": "Przeładowanie przedniego aktonu barków wyciskaniami",
+      "title": "Więcej serii na przód niż na tył barków",
       "category": "VOLUME_DISTRIBUTION",
       "type": "WARNING",
       "severity": 7,
@@ -188,9 +188,9 @@
       },
       "suppresses_rules": [],
       "suppression_scope": "global",
-      "physiology_basis": "Każde wyciskanie na klatkę piersiową dokłada 0.5 serii na przedni akton barku; dodanie wysokiego wolumenu OHP przeładowuje przedni bark przy zaniedbanym tylnym aktonie.",
+      "physiology_basis": "Wyciskania mogą zwiększać liczbę serii przypisanych przedniej części barków. Porównanie serii nie jest pomiarem siły ani kondycji barku.",
       "message_template": "Serie frakcyjne na tydzień — przód barków: {{front_delts_weekly_fractional}} (MRV = {{front_delts_mrv_sets}}), tył barków: {{rear_delts_weekly_fractional}}.",
-      "actionable_fix": "Usuń bezpośrednie wznosy przodem, ogranicz OHP do jednego dnia lub zamień część wyciskań skośnych na rozpiętki oraz dodaj pracę na tył barku."
+      "actionable_fix": "Sprawdź przypisanie wyciskań. Jeśli chcesz uwzględnić więcej pracy tylnej części barków, rozważ odwrotne rozpiętki."
     },
     {
       "rule_id": "BIO_MISSING_PRIMARY_PATTERN",
@@ -207,13 +207,13 @@
       },
       "suppresses_rules": ["POS_FULL_PATTERN_AND_JOINT_COVERAGE"],
       "suppression_scope": "global",
-      "physiology_basis": "Pominięcie któregokolwiek z 6 bazowych wzorców ruchowych tworzy dysbalans siłowy między łańcuchami mięśniowymi oraz osłabia stabilność stawową.",
-      "message_template": "Brak kompletu 6 głównych wzorców ruchowych (pokryto {{covered_main_patterns_count}}/6; brakuje: {{missing_main_patterns_list}}).",
-      "actionable_fix": "Wprowadź brakujący wzorzec ({{missing_main_patterns_list}}) jako stałe ćwiczenie wielostawowe w jednym z dni treningowych mikrocyklu."
+      "physiology_basis": "Model wyróżnia sześć wzorców ruchowych. Zakres ich wykorzystania zależy od celu planu i wybranych dni.",
+      "message_template": "Uwzględnione wzorce ruchowe · {{covered_main_patterns_count}}/6. Poza zapisem pozostają {{missing_main_patterns_list}}.",
+      "actionable_fix": "Sprawdź, czy wybrane dni obejmują cały cykl. Dodaj brakujący wzorzec, jeśli pomoże w realizacji celu."
     },
     {
       "rule_id": "BIO_MISSING_JOINT_HEALTH_WEAK_LINKS",
-      "title": "Pominięte ćwiczenia ochronne stawów i słabych ogniw",
+      "title": "Partie bez przypisanej pracy bezpośredniej",
       "category": "BIOMECHANICS_AND_BALANCE",
       "type": "WARNING",
       "severity": 5,
@@ -228,13 +228,13 @@
       },
       "suppresses_rules": ["POS_FULL_PATTERN_AND_JOINT_COVERAGE"],
       "suppression_scope": "global",
-      "physiology_basis": "Izolacje tyłu barku, łydek i antyrotacja tułowia zabezpieczają stożek rotatorów, ścięgno Achillesa oraz odcinek lędźwiowy niemal bez dodatkowego kosztu OUN.",
-      "message_template": "Brak bezpośrednich ćwiczeń ochronnych dla słabych ogniw w wybranym zakresie (brakujące partie bezpośrednie: {{missing_joint_health_list}}).",
-      "actionable_fix": "Dorzuć po 2–3 serie o wysokim SFR (Face Pull / Rear Delt Fly, wspięcia na łydki na wyprostowanym kolanie, Hanging Leg Raise lub Pallof Press) na końcu sesji."
+      "physiology_basis": "Niektóre partie uczestniczą w ćwiczeniach wielostawowych. Brak osobnego ćwiczenia nie świadczy o słabości mięśnia.",
+      "message_template": "W analizowanym zakresie brak bezpośrednich serii dla następujących partii — {{missing_joint_health_list}}.",
+      "actionable_fix": "Jeśli chcesz ćwiczyć te partie osobno, dobierz ruch do swojego celu, np. wspięcia na palce dla łydek."
     },
     {
       "rule_id": "BIO_PUSH_PULL_IMBALANCE_RISK",
-      "title": "Zbyt duża przewaga wypychania nad przyciąganiem (Push:Pull)",
+      "title": "Więcej serii wypychania niż przyciągania",
       "category": "BIOMECHANICS_AND_BALANCE",
       "type": "CON",
       "severity": 8,
@@ -260,7 +260,7 @@
     },
     {
       "rule_id": "BIO_COMPOUND_PUSH_PULL_MASKED_BY_CURLS",
-      "title": "Ukryta przewaga wypychania w bojach złożonych (maskowana bicepsem)",
+      "title": "Przewaga wypychania w ćwiczeniach wielostawowych",
       "category": "BIOMECHANICS_AND_BALANCE",
       "type": "WARNING",
       "severity": 6,
@@ -281,13 +281,13 @@
       },
       "suppresses_rules": ["POS_IDEAL_STRUCTURAL_RATIOS"],
       "suppression_scope": "global",
-      "physiology_basis": "Izolowane uginania na biceps wyrównują statystykę Pull:Push na papierze, ale nie zastępują retraktorów łopatki (równoległoboczne, czworoboczny, najszerszy) chroniących barki przed ciężkimi wyciskaniami.",
+      "physiology_basis": "Aplikacja zalicza uginania ramion do przyciągania. Po odfiltrowaniu izolacji proporcja może wyglądać inaczej.",
       "message_template": "Wszystkie serie — Push: {{push_sets}}, Pull: {{pull_sets}}. Tylko ćwiczenia wielostawowe — Push: {{compound_push_sets}}, Pull: {{compound_pull_sets}}.",
-      "actionable_fix": "Zamień część izolacji bicepsa lub dodatkowych wyciskań na wiosłowania poziome z pełną retrakcją łopatki."
+      "actionable_fix": "Jeśli chcesz zwiększyć udział przyciągania wielostawowego, rozważ wiosłowanie lub ściąganie drążka."
     },
     {
       "rule_id": "BIO_QUADS_HAMS_IMBALANCE",
-      "title": "Dysproporcja przodu uda nad tyłem (Quads:Hams)",
+      "title": "Więcej serii na przód niż na tył uda",
       "category": "BIOMECHANICS_AND_BALANCE",
       "type": "WARNING",
       "severity": 7,
@@ -304,13 +304,13 @@
       },
       "suppresses_rules": ["POS_IDEAL_STRUCTURAL_RATIOS"],
       "suppression_scope": "global",
-      "physiology_basis": "Mięśnie kulszowo-goleniowe hamują przednie przesunięcie kości piszczelowej względem udowej; ich zaniedbanie przy dużym wolumenie czworogłowych zwiększa obciążenie więzadła ACL.",
+      "physiology_basis": "Liczba serii opisuje rozkład pracy w dzienniku. Nie mierzy siły mięśni ani ryzyka urazu kolana.",
       "message_template": "Przewaga ćwiczeń na przód uda. Serie frakcyjne na tydzień — czworogłowe: {{quads_weekly_fractional}}, dwugłowe: {{hamstrings_weekly_fractional}}.",
-      "actionable_fix": "Dodaj 3–4 serie uginania nóg siedząc/leżąc (Leg Curl) lub RDL ze sztangą/hantlami, aby zejść poniżej proporcji 1.8:1."
+      "actionable_fix": "Sprawdź, czy filtr obejmuje cały cykl. Jeśli chcesz zwiększyć udział pracy tyłu uda, rozważ uginanie nóg. Nie musisz dążyć do konkretnej proporcji."
     },
     {
       "rule_id": "BIO_LOWER_BODY_NEGLECT",
-      "title": "Zaniedbana objętość nóg w skali planu",
+      "title": "Mniejszy udział serii na nogi",
       "category": "BIOMECHANICS_AND_BALANCE",
       "type": "CON",
       "severity": 7,
@@ -324,13 +324,13 @@
       },
       "suppresses_rules": ["POS_IDEAL_STRUCTURAL_RATIOS"],
       "suppression_scope": "global",
-      "physiology_basis": "Dolna połowa ciała odpowiada za ponad połowę masy mięśniowej układu ruchu; zejście poniżej 20% objętości oznacza skrajny priorytet góry kosztem funkcjonalności i siły nóg.",
-      "message_template": "Niski udział treningu nóg: zaledwie {{lower_body_volume_share_pct}}% całkowitej objętości roboczej przypada na dół ciała.",
-      "actionable_fix": "Zaplanuj min. 1 ciężkie ćwiczenie Knee Dominant i 1 Hip Hinge w każdym mikrocyklu tak, aby nogi stanowiły 25–38% serii roboczych."
+      "physiology_basis": "Udział serii na nogi zależy od celu bloku, sposobu przypisania ćwiczeń i wybranych treningów. Nie ma tu ustalonej normy zdrowotnej.",
+      "message_template": "Na dół ciała przypada {{lower_body_volume_share_pct}}% analizowanej objętości roboczej.",
+      "actionable_fix": "Sprawdź, czy w wybranym okresie są dni nóg. Jeżeli ten udział jest mniejszy od planowanego, rozważ ćwiczenie na nogi w kolejnym treningu."
     },
     {
       "rule_id": "BIO_BAD_EXERCISE_ORDER",
-      "title": "Zła kolejność ćwiczeń (izolacje lub core przed ciężkimi bojami)",
+      "title": "Ćwiczenia izolowane lub na tułów przed ćwiczeniami złożonymi",
       "category": "BIOMECHANICS_AND_BALANCE",
       "type": "WARNING",
       "severity": 6,
@@ -343,8 +343,8 @@
       },
       "suppresses_rules": ["POS_CLEAN_AXIAL_FATIGUE_SFR_DESIGN"],
       "suppression_scope": "global",
-      "physiology_basis": "Wstępne zmęczenie mięśni stabilizujących tułów (core) lub małych izolacji przed złożonymi bojami wielostawowymi obniża produkcję siły i stabilność kręgosłupa pod dużym ciężarem.",
-      "message_template": "Błędna kolejność ćwiczeń w {{bad_exercise_order_sessions_count}} sesjach: {{bad_order_examples}}.",
+      "physiology_basis": "Kolejność warto ustalić według priorytetów. Ćwiczenie wykonywane wcześniej można rozpocząć z mniejszym zmęczeniem.",
+      "message_template": "Liczba sesji z taką kolejnością — {{bad_exercise_order_sessions_count}}. Przykłady — {{bad_order_examples}}.",
       "actionable_fix": "{{bad_order_fix_hint}}"
     },
     {
@@ -362,13 +362,13 @@
       },
       "suppresses_rules": [],
       "suppression_scope": "global",
-      "physiology_basis": "Wykonywanie w tym samym dniu dwóch ćwiczeń o identycznym profilu oporu i długości mięśnia w szczycie napięcia powiela zmęczenie w tym samym zakresie ruchu zamiast stymulować inne włókna.",
+      "physiology_basis": "Podobieństwo ćwiczeń wynika z ich klasyfikacji w bazie. Taki dobór może być zamierzony.",
       "message_template": "Dublowanie tego samego profilu oporu w {{duplicate_resistance_profile_sessions_count}} sesjach ({{duplicate_profile_examples}}).",
       "actionable_fix": "Rozdziel zdublowane warianty między osobne dni (np. sesja A vs B) albo zostaw tylko jeden wariant w dniu i uzupełnij innym kątem pracy."
     },
     {
       "rule_id": "PROG_SUPER_PROGRESS_E1RM",
-      "title": "Wyraźny, mierzalny progres siłowy (e1RM)",
+      "title": "Rosnący trend szacowanego ciężaru maksymalnego",
       "category": "PROGRESSION_AND_RESULTS",
       "type": "PRO",
       "severity": 3,
@@ -383,13 +383,13 @@
       },
       "suppresses_rules": [],
       "suppression_scope": "same_exercise",
-      "physiology_basis": "Dodatnie nachylenie e1RM w oknie 4-tygodniowym (>1.25%/tydz.) potwierdza, że aktualny bodziec mechaniczny i regeneracja wywołują mierzalną adaptację nerwowo-mięśniową.",
+      "physiology_basis": "e1RM to szacunek na podstawie zapisanych serii. Porównanie ma najwięcej sensu przy podobnej technice, sprzęcie i zakresie ruchu.",
       "message_template": "Mierzalny progres siłowy w {{exercise_name}}: trend e1RM +{{e1rm_slope_4w}}%/tydz. (okno 4-tyg.).",
-      "actionable_fix": "Nie zmieniaj ćwiczenia ani schematu progresji dla {{exercise_name}}, dopóki utrzymuje się dodatni trend."
+      "actionable_fix": "Jeśli wyniki w {{exercise_name}} zmieniają się zgodnie z celem, rozważ utrzymanie obecnego schematu."
     },
     {
       "rule_id": "PROG_LOW_VOLUME_RESPONDER_SUPPRESSION",
-      "title": "Partia rośnie mimo niskiej objętości (alarm wyciszony)",
+      "title": "Wzrost e1RM przy mniejszej liczbie serii",
       "category": "PROGRESSION_AND_RESULTS",
       "type": "INFO",
       "severity": 3,
@@ -404,9 +404,9 @@
       },
       "suppresses_rules": ["VOL_BELOW_MV_DETRAINING", "VOL_BETWEEN_MV_AND_MEV"],
       "suppression_scope": "same_muscle",
-      "physiology_basis": "Wrażliwość na objętość jest wysoce indywidualna i zależy od jakości serii (wysokiego RIR 0–2) — skoro siła rośnie przy niższej liczbie serii, obecny wolumen przekracza indywidualne MEV.",
-      "message_template": "Wysoka wrażliwość dla {{muscle_group}}: partia progresuje (+{{muscle_e1rm_slope_4w_pct}}%/tydz. e1RM) mimo zaledwie {{weekly_sets_fractional}} serii/tydz. — alarm niskiej objętości wyciszony.",
-      "actionable_fix": "Nie dokładaj dodatkowych serii dla {{muscle_group}}, dopóki obecna minimalna dawka generuje stały wzrost ciężaru lub powtórzeń."
+      "physiology_basis": "Dodatni trend e1RM wycisza w modelu uwagę o małej objętości. Nie jest to pomiar przyrostu masy mięśniowej.",
+      "message_template": "{{muscle_group}} · trend e1RM +{{muscle_e1rm_slope_4w_pct}}% tygodniowo przy {{weekly_sets_fractional}} seriach frakcyjnych tygodniowo.",
+      "actionable_fix": "Jeśli zależy Ci na poprawie wyniku i ten trend się utrzymuje, możesz pozostać przy obecnej objętości."
     },
     {
       "rule_id": "PROG_VOLUME_PROGRESS_WITHOUT_LOAD",
@@ -427,7 +427,7 @@
       },
       "suppresses_rules": ["PROG_PLATEAU_STAGNATION"],
       "suppression_scope": "same_exercise",
-      "physiology_basis": "Wzrost łącznej objętości powtórzeń lub tonażu przy stałym ciężarze roboczym w kolejnych seriach jest równoprawną progresją hipertroficzną i poszerza objętość efektywnych powtórzeń.",
+      "physiology_basis": "Rosnący tonaż oznacza więcej zarejestrowanej pracy. Sam w sobie nie potwierdza przyrostu masy mięśniowej.",
       "message_template": "Progres objętościowy bez skoku e1RM w {{exercise_name}}: e1RM stabilne ({{e1rm_slope_4w}}%/tydz.), ale łączny tonaż rośnie o +{{volume_load_slope_4w}}%/tydz.",
       "actionable_fix": "Kontynuuj dobijanie powtórzeń w 2. i 3. serii dla {{exercise_name}}, a po domknięciu górnych widełek we wszystkich seriach podbij ciężar o najmniejszy możliwy skok."
     },
@@ -457,9 +457,9 @@
       },
       "suppresses_rules": [],
       "suppression_scope": "same_exercise",
-      "physiology_basis": "Brak wzrostu ani szczytowego e1RM, ani całkowitego tonażu przez minimum 3–4 tygodnie mimo regularnej ekspozycji oznacza wysycenie adaptacji na obecnym bodźcu lub błędnym zakresie.",
+      "physiology_basis": "Stabilne wyniki w krótkim okresie mogą być zgodne z planem. Sam trend nie wyjaśnia ich przyczyny.",
       "message_template": "Plateau / stagnacja w {{exercise_name}}: trend e1RM 4w = {{e1rm_slope_4w}}%/tydz., tonaż = {{volume_load_slope_4w}}%/tydz.",
-      "actionable_fix": "Cofnij ciężar o 10% i wejdź na podwójną progresję (np. 6–8 lub 8–10 powt.) z 1–2 RIR albo zmień wariant ćwiczenia / wydłuż przerwę między seriami do 150–180s."
+      "actionable_fix": "Jeśli zależy Ci na progresji, sprawdź porównywalność serii, długość przerw i możliwość stopniowego zwiększania liczby powtórzeń."
     },
     {
       "rule_id": "PROG_STRENGTH_REGRESSION",
@@ -479,9 +479,9 @@
       },
       "suppresses_rules": [],
       "suppression_scope": "same_exercise",
-      "physiology_basis": "Systematyczny spadek siły bez dłuższej przerwy od treningów sygnalizuje kumulację zmęczenia centralnego/lokalnego przekraczającą zdolność regeneracji lub zbyt agresywne dokładanie ciężaru.",
+      "physiology_basis": "Spadek e1RM może mieć różne przyczyny. Dziennik nie pozwala odróżnić zmęczenia od zmiany techniki, sprzętu lub celu.",
       "message_template": "Regres siłowy w {{exercise_name}}: trend e1RM {{e1rm_slope_4w}}%/tydz. w ciągu ostatnich 4 tygodni bez dłuższej przerwy.",
-      "actionable_fix": "Zastosuj 1-tygodniowy deload (-15–20% ciężaru i -40% serii) dla {{exercise_name}} i zweryfikuj podaż snu, kalorii oraz zmianę siłowni/maszyny."
+      "actionable_fix": "Porównaj podobne sesje dla {{exercise_name}}. Jeśli odczuwasz zmęczenie, rozważ lżejszy trening i ponownie oceń trend."
     },
     {
       "rule_id": "PROG_PROGRAM_HOPPING_CHAOS",
@@ -500,13 +500,13 @@
       },
       "suppresses_rules": ["PROG_PLATEAU_STAGNATION", "PROG_STRENGTH_REGRESSION"],
       "suppression_scope": "global",
-      "physiology_basis": "Zbyt częsta wymiana ćwiczeń sprawia, że organizm spędza pierwsze 2–3 sesje na nauce koordynacji ruchowej zamiast wywoływania czystego napięcia mechanicznego w standaryzowanym ruchu.",
+      "physiology_basis": "Przy częstych zmianach ćwiczeń trudniej porównać wyniki w kolejnych tygodniach.",
       "message_template": "Zbyt duża zmienność ćwiczeń (Program Hopping): wskaźnik powtarzalności = {{exercise_repeatability_index}} (ponad połowa z {{distinct_exercises_count}} ćwiczeń pojawiła się <= 2 razy).",
-      "actionable_fix": "Ustal sztywny szkielet 6–8 ćwiczeń na wariant i trzymaj je nieprzerwanie przez co najmniej 8–12 tygodni."
+      "actionable_fix": "Jeśli chcesz śledzić postępy, pozostaw w planie kilka powtarzalnych ćwiczeń."
     },
     {
       "rule_id": "PROG_HIDDEN_FATIGUE_RPE_CREEP",
-      "title": "Narastające zmęczenie przy tym samym ciężarze (rośnie RPE)",
+      "title": "Wyższe odczuwane obciążenie przy stabilnym e1RM",
       "category": "PROGRESSION_AND_RESULTS",
       "type": "WARNING",
       "severity": 6,
@@ -522,13 +522,13 @@
       },
       "suppresses_rules": [],
       "suppression_scope": "same_exercise",
-      "physiology_basis": "Gdy ciężar i powtórzenia stoją w miejscu, a subiektywne RPE przy tych samych kilogramach rośnie o >= 0.75 punktu w ciągu 2–4 tygodni, narasta ukryte zmęczenie wyprzedzające jawny regres.",
-      "message_template": "Narastające zmęczenie przy stałych ciężarach w {{exercise_name}}: RPE wzrosło o +{{rpe_trend_4w}} pkt przy płaskim e1RM.",
-      "actionable_fix": "Zatrzymaj dokładanie serii i zaplanuj deload lub lekką sesję regeneracyjną przed wystąpieniem jawnego spadku wyników."
+      "physiology_basis": "RPE opisuje subiektywny wysiłek. Jego wzrost warto sprawdzić przy podobnych obciążeniach, liczbie powtórzeń i przerwach.",
+      "message_template": "{{exercise_name}} · RPE wzrosło o {{rpe_trend_4w}} pkt przy stabilnym e1RM.",
+      "actionable_fix": "Sprawdź warunki ostatnich sesji. Jeśli trening stał się trudniejszy niż oczekujesz, rozważ lżejszą sesję."
     },
     {
       "rule_id": "FAT_HIGH_SESSION_AXIAL_LOAD",
-      "title": "Nadmierne obciążenie osiowe kręgosłupa na jednej sesji",
+      "title": "Kilka ćwiczeń z wysokim wskaźnikiem obciążenia osiowego",
       "category": "FATIGUE_AND_RECOVERY",
       "type": "WARNING",
       "severity": 7,
@@ -542,13 +542,13 @@
       },
       "suppresses_rules": ["POS_CLEAN_AXIAL_FATIGUE_SFR_DESIGN"],
       "suppression_scope": "global",
-      "physiology_basis": "Łączenie w jednej jednostce wielu ćwiczeń o koszcie osiowym 4–5 (np. wolny przysiad + RDL/martwy ciąg + wolne wiosło sztangą) gwałtownie obniża stosunek bodźca do zmęczenia (SFR) oraz sztywność lędźwi.",
-      "message_template": "Wysokie obciążenie osiowe w jednej sesji (indeks maks. = {{session_axial_fatigue_load_max}}, do {{high_axial_lifts_in_session_max}} ciężkich bojów osiowych naraz{{high_axial_peak_example}}).",
+      "physiology_basis": "Wskaźnik wynika z ocen przypisanych ćwiczeniom w bazie. Nie jest pomiarem sił działających na kręgosłup.",
+      "message_template": "Szczytowa wartość wskaźnika w sesji wynosi {{session_axial_fatigue_load_max}}. Liczba ćwiczeń z wysoką oceną w jednej sesji sięga {{high_axial_lifts_in_session_max}}{{high_axial_peak_example}}.",
       "actionable_fix": "{{axial_swap_suggestion}}"
     },
     {
       "rule_id": "FAT_INSUFFICIENT_MUSCLE_RECOVERY_LT36H",
-      "title": "Za krótka regeneracja tej samej partii (< 36h przerwy)",
+      "title": "Trening tej samej partii w odstępie poniżej 36 godzin",
       "category": "FATIGUE_AND_RECOVERY",
       "type": "CON",
       "severity": 8,
@@ -561,13 +561,13 @@
       },
       "suppresses_rules": ["POS_SPLIT_FREQUENCY_SYNERGY"],
       "suppression_scope": "global",
-      "physiology_basis": "Okno syntezy białek mięśniowych oraz naprawa mikrouszkodzeń i resynteza glikogenu po ciężkiej stymulacji wymagają minimum 36–48 godzin przed kolejnym bezpośrednim bodźcem.",
-      "message_template": "Zbyt krótka regeneracja tej samej partii (<36h): wykryto {{same_muscle_lt_36h_violations}} nakładek dzień po dniu (min. przerwa = {{same_muscle_min_recovery_hours}}h{{lt36h_overlap_example}}).",
-      "actionable_fix": "Zapewnij minimum 1 pełny dzień przerwy między sesjami angażującymi te same partie albo rozdziel ciało na Górę i Dół przy 4 treningach/tydz."
+      "physiology_basis": "Aplikacja wyróżnia krótkie odstępy. Czas potrzebny na odpoczynek zależy także od objętości i wysiłku podczas obu sesji.",
+      "message_template": "Liczba odstępów poniżej 36 h dla tej samej partii — {{same_muscle_lt_36h_violations}}. Najkrótszy odstęp to {{same_muscle_min_recovery_hours}} h{{lt36h_overlap_example}}.",
+      "actionable_fix": "Sprawdź, jak czujesz się na kolejnej sesji i jak zmieniają się wyniki. Jeśli zmęczenie utrudnia trening, rozważ dłuższą przerwę."
     },
     {
       "rule_id": "FAT_SUBOPTIMAL_RECOVERY_LT48H_REPEATED",
-      "title": "Powtarzające się zbyt krótkie przerwy między sesjami (< 48h)",
+      "title": "Powtarzające się odstępy poniżej 48 godzin",
       "category": "FATIGUE_AND_RECOVERY",
       "type": "WARNING",
       "severity": 6,
@@ -581,13 +581,13 @@
       },
       "suppresses_rules": ["POS_SPLIT_FREQUENCY_SYNERGY"],
       "suppression_scope": "global",
-      "physiology_basis": "W systemach FBW i Push/Pull z wplecionymi nogami powtarzające się odstępy poniżej 48 godzin kumulują zmęczenie prostowników i stawów przy kolejnych sesjach.",
+      "physiology_basis": "Próg 48 godzin służy do przeglądu rozkładu tygodnia. Sam odstęp między treningami nie określa stopnia regeneracji.",
       "message_template": "Powtarzające się skrócone okna regeneracji <48h dla tych samych partii w systemie {{detected_system_name}} ({{same_muscle_lt_48h_violations}} razy{{lt48h_overlap_example}}).",
-      "actionable_fix": "Utrzymuj stały układ dni nienastępujących po sobie (np. Poniedziałek / Czwartek lub Poniedziałek / Środa / Piątek)."
+      "actionable_fix": "Jeśli kolejne treningi są trudniejsze niż planujesz, rozważ zmianę ich kolejności lub podziału serii."
     },
     {
       "rule_id": "FAT_MISSING_DELOAD_ON_REGRESSION",
-      "title": "Brak deloadu mimo spadku wyników w wielu bojach",
+      "title": "Spadki wyników w kilku ćwiczeniach bez wykrytego lżejszego okresu",
       "category": "FATIGUE_AND_RECOVERY",
       "type": "CON",
       "severity": 8,
@@ -602,13 +602,13 @@
       },
       "suppresses_rules": [],
       "suppression_scope": "global",
-      "physiology_basis": "Wielotygodniowa praca bez okresowej redukcji zmęczenia (deloadu) prowadzi do przewlekłego przeciążenia układu nerwowego i regresu siły w wielu bojach jednocześnie.",
-      "message_template": "Brak planowanego deloadu mimo regresu w co najmniej 2 ćwiczeniach w okresie {{raw_span_days}} dni.",
-      "actionable_fix": "Wdróż teraz 1 tydzień roztrenowania: utrzymaj wzorce, zmniejsz liczbę serii roboczych o 40–50% i zejdź ciężarem o 15% (RPE 6–7), a następnie wróć do progresji."
+      "physiology_basis": "Zapis treningów nie zawsze oddaje zaplanowane zmiany wysiłku. Spadki wyników nie przesądzają o konieczności przerwy.",
+      "message_template": "W okresie {{raw_span_days}} dni wyniki spadły w co najmniej dwóch ćwiczeniach. Model nie wykrył lżejszego okresu.",
+      "actionable_fix": "Sprawdź, czy wyniki są porównywalne i zgodne z celem bloku. Przy utrzymującym się zmęczeniu rozważ lżejszy tydzień."
     },
     {
       "rule_id": "FAT_CHRONIC_FAILURE_COMPOUNDS",
-      "title": "Zbyt częste trenowanie do upadku w bojach wielostawowych",
+      "title": "Duży udział serii wielostawowych z wysokim RPE",
       "category": "FATIGUE_AND_RECOVERY",
       "type": "WARNING",
       "severity": 6,
@@ -622,13 +622,13 @@
       },
       "suppresses_rules": [],
       "suppression_scope": "global",
-      "physiology_basis": "Trenowanie większości serii złożonych bojów do pełnego upadku (RPE 9.5–10) wydłuża czas regeneracji OUN i podbija zmęczenie o 50–100% względem zostawienia 1–2 RIR bez istotnego zysku hipertroficznego.",
-      "message_template": "Chroniczne trenowanie wielostawów do upadku: {{compound_sets_at_failure_pct}}% ocenionych serii złożonych ma RPE >= 9.5.",
-      "actionable_fix": "W ćwiczeniach wielostawowych (przysiady, RDL, wyciskania, wiosła) kończ serie robocze z zapasem 1–2 powtórzeń (RPE 8–9), a do pełnego upadku doprowadzaj tylko ostatnie serie izolacji."
+      "physiology_basis": "Wysokie RPE oznacza duży odczuwany wysiłek. Osiąganie upadku mięśniowego w każdej serii nie jest konieczne do poprawy siły.",
+      "message_template": "W {{compound_sets_at_failure_pct}}% ocenionych serii wielostawowych zapisano RPE co najmniej 9,5.",
+      "actionable_fix": "Jeśli wysiłek utrudnia kolejne serie, spróbuj kończyć je z niewielkim zapasem powtórzeń."
     },
     {
       "rule_id": "FAT_ERECTOR_SPINAE_MRV_OVERLOAD",
-      "title": "Przeciążenie prostowników grzbietu (powyżej MRV)",
+      "title": "Liczba serii przypisana prostownikom grzbietu powyżej MRV",
       "category": "FATIGUE_AND_RECOVERY",
       "type": "CON",
       "severity": 7,
@@ -641,13 +641,13 @@
       },
       "suppresses_rules": ["POS_CLEAN_AXIAL_FATIGUE_SFR_DESIGN"],
       "suppression_scope": "global",
-      "physiology_basis": "Prostowniki grzbietu regenerują się najwolniej ze względu na ciągłą izometryczną pracę stabilizującą w przysiadach, ciągach i wiosłowaniach; przekroczenie MRV = 16 szybko blokuje progres całego planu.",
-      "message_template": "Przeciążenie prostowników grzbietu: {{erector_spinae_weekly_fractional}} serii frakc./tydz. (limit MRV = 16).",
-      "actionable_fix": "Zamień jedno ćwiczenie wymagające stabilizacji kręgosłupa (np. wolny przysiad lub Bent-Over Row) na wariant wspierany (Hack Squat, Leg Press, Chest-Supported Row)."
+      "physiology_basis": "Prostowniki grzbietu uczestniczą w wielu ćwiczeniach. Przekroczenie orientacyjnej wartości modelu nie pozwala rozpoznać przeciążenia.",
+      "message_template": "Prostowniki grzbietu · {{erector_spinae_weekly_fractional}} serii frakcyjnych tygodniowo (próg modelu 16).",
+      "actionable_fix": "Jeśli chcesz ograniczyć pracę prostowników, rozważ zamianę wiosłowania w opadzie na wariant z podparciem klatki."
     },
     {
       "rule_id": "FAT_INTRA_SESSION_EXCESSIVE_REP_DROP",
-      "title": "Duży spadek powtórzeń między seriami (za krótkie przerwy)",
+      "title": "Spadek liczby powtórzeń między seriami",
       "category": "FATIGUE_AND_RECOVERY",
       "type": "WARNING",
       "severity": 5,
@@ -662,13 +662,13 @@
       },
       "suppresses_rules": [],
       "suppression_scope": "same_exercise",
-      "physiology_basis": "Spadek powtórzeń >= 35% między 1. a ostatnią serią przy tym samym ciężarze wskazuje na niepełną resyntezę fosfokreatyny (zbyt krótka przerwa) lub doprowadzenie 1. serii do załamania.",
+      "physiology_basis": "Różnica między pierwszą a ostatnią serią może wynikać z tempa, wysiłku, przerw lub założeń planu.",
       "message_template": "Gwałtowny spadek powtórzeń między seriami w {{exercise_name}} (średnio -{{rep_drop_across_sets_pct}}% od 1. serii).",
-      "actionable_fix": "Wydłuż timer przerwy w {{exercise_name}} z obecnego {{rest_timer_sec}}s do minimum 150–180s i zostaw 1–2 RIR w pierwszej serii roboczej."
+      "actionable_fix": "Jeśli chcesz utrzymać liczbę powtórzeń w {{exercise_name}}, spróbuj wydłużyć przerwę między seriami i porównaj wyniki."
     },
     {
       "rule_id": "INT_LOW_EFFORT_LOW_RPE",
-      "title": "Zbyt niska intensywność serii roboczych (niskie RPE)",
+      "title": "Niższe deklarowane RPE serii roboczych",
       "category": "INTENSITY_AND_REP_RANGES",
       "type": "WARNING",
       "severity": 7,
@@ -684,13 +684,13 @@
       },
       "suppresses_rules": [],
       "suppression_scope": "global",
-      "physiology_basis": "Włókna mięśniowe o wysokim progu pobudliwości (HTMU) ulegają pełnej rekrutacji dopiero blisko upadku (RPE >= 7–8, czyli 0–3 RIR) lub przy bardzo dużych ciężarach.",
-      "message_template": "Zbyt niska intensywność wysiłku: mediana RPE wynosi {{median_rpe}} (ponad 3–4 powtórzenia w zapasie).",
-      "actionable_fix": "Zbliż serie robocze do RPE 7.5–9 (1–2 powtórzenia w zapasie) i oznaczaj lekkie serie wstępne jako Warmup."
+      "physiology_basis": "RPE to subiektywna ocena trudności serii. Mniejszy wysiłek może być zaplanowany.",
+      "message_template": "Mediana RPE wynosi {{median_rpe}}.",
+      "actionable_fix": "Sprawdź, czy RPE odpowiada planowi i czy rozgrzewki są poprawnie oznaczone."
     },
     {
       "rule_id": "INT_EXTREME_LOW_REPS_WITHOUT_STRENGTH_FOCUS",
-      "title": "Przewaga skrajnie niskich powtórzeń (1–5) bez planu siłowego",
+      "title": "Duży udział serii po 1–5 powtórzeń",
       "category": "INTENSITY_AND_REP_RANGES",
       "type": "WARNING",
       "severity": 6,
@@ -704,13 +704,13 @@
       },
       "suppresses_rules": [],
       "suppression_scope": "global",
-      "physiology_basis": "Wykonywanie ponad 60% całej objętości w zakresie 1–5 powtórzeń bez periodyzacji siłowej obniża liczbę efektywnych powtórzeń hipertroficznych na jednostkę czasu i mocno obciąża ścięgna.",
-      "message_template": "Skrajnie niskie zakresy powtórzeń ({{pct_sets_low_rep_1_5}}% serii ma 1–5 powt.) w planie niestrukturyzowanym pod trójbój/siłę.",
-      "actionable_fix": "Przesuń ćwiczenia dodatkowe i izolacje do przedziału 8–15 powtórzeń, zostawiając zakres 4–6 powt. wyłącznie dla 1–2 głównych bojów wielostawowych na sesję."
+      "physiology_basis": "Niskie zakresy powtórzeń bywają przydatne w treningu siłowym. Znaczenie wyniku zależy od celu i obciążenia.",
+      "message_template": "W {{pct_sets_low_rep_1_5}}% serii zapisano od 1 do 5 powtórzeń.",
+      "actionable_fix": "Porównaj zakres powtórzeń ze swoim celem. Możesz wypróbować dłuższe serie w ćwiczeniach dodatkowych."
     },
     {
       "rule_id": "INT_EXTREME_HIGH_REPS_JUNK_METABOLIC",
-      "title": "Za dużo serii bardzo wysokopowtórzeniowych (20+)",
+      "title": "Duży udział serii po 20 lub więcej powtórzeń",
       "category": "INTENSITY_AND_REP_RANGES",
       "type": "WARNING",
       "severity": 5,
@@ -724,9 +724,9 @@
       },
       "suppresses_rules": [],
       "suppression_scope": "global",
-      "physiology_basis": "Serie powyżej 20 powtórzeń wymagają dochodzenia niemal do absolutnego bólu metabolicznego/upadku, inaczej wydolność krążeniowo-oddechowa kończy serię przed pełną stymulacją włókien szybkokurczliwych.",
+      "physiology_basis": "Długie serie mogą być celowe. Liczba powtórzeń nie określa samodzielnie skuteczności ćwiczenia.",
       "message_template": "Dominacja bardzo wysokich powtórzeń: {{pct_sets_high_rep_20_plus}}% serii ma >= 20 powtórzeń.",
-      "actionable_fix": "Zwiększ ciężar roboczy o 15–25%, aby zmieścić główną pracę hipertroficzną w bardziej wydajnym zakresie 6–15 powtórzeń."
+      "actionable_fix": "Jeśli chcesz skrócić serię, dobierz obciążenie pozwalające zachować kontrolę ruchu. Nie ćwicz przez ból."
     },
     {
       "rule_id": "INT_UNPOLARIZED_PHUL_PHAT",
@@ -750,9 +750,9 @@
       },
       "suppresses_rules": [],
       "suppression_scope": "global",
-      "physiology_basis": "Skuteczność PHUL/PHAT wynika z wyraźnej separacji adaptacji nerwowej (dni Power 3–6 powt.) i objętościowej (dni Hypertrophy 8–15 powt.); zlewanie zakresów do jednego przedziału niszczy polaryzację bodźca.",
+      "physiology_basis": "W PHUL i PHAT można różnicować zakresy powtórzeń między dniami. Zbliżone zakresy nie przesądzają o efektach.",
       "message_template": "Słaba polaryzacja bodźca w PHUL/PHAT (udział 1–5 powt. = {{pct_sets_low_rep_1_5}}%, 6–15 powt. = {{pct_sets_hypertrophy_6_15}}%).",
-      "actionable_fix": "Rozdziel wyraźnie dni Power (3–6 powt., ciężkie boje wolne, 2.5–4 min przerwy) od dni Hypertrophy (8–15 powt., maszyny i izolacje, 60–120s przerwy)."
+      "actionable_fix": "Porównaj planowane i wykonane zakresy powtórzeń w dniach siłowych i objętościowych."
     },
     {
       "rule_id": "INT_TEMPLATE_SET_TRUNCATION",
@@ -776,13 +776,13 @@
       },
       "suppresses_rules": [],
       "suppression_scope": "global",
-      "physiology_basis": "Powtarzające się ucinanie ostatnich serii lub wyrzucanie końcowych ćwiczeń planu sygnalizuje zbyt ambitny szablon przekraczający budżet czasu lub regeneracji glikolitycznej.",
+      "physiology_basis": "Rozbieżność z szablonem może wynikać m.in. z ograniczeń czasowych, świadomej zmiany planu lub niepełnego zapisu.",
       "message_template": "Ucinanie końcówki planu: realizacja serii względem szablonu = {{set_completion_pct}}%, pominięcia końcowych stacji w {{last_exercise_truncation_pct}}% sesji.",
       "actionable_fix": "Skróć szablon na stałe o 1–2 ćwiczenia o najniższym priorytecie albo zastosuj superserie antagonistyczne na małe partie, zamiast regularnie urywać koniec treningu."
     },
     {
       "rule_id": "INT_LOW_HYPERTROPHY_CORE_REP_ZONE",
-      "title": "Mały udział głównego zakresu hipertroficznego (6–15 powt.)",
+      "title": "Mały udział serii po 6–15 powtórzeń",
       "category": "INTENSITY_AND_REP_RANGES",
       "type": "INFO",
       "severity": 4,
@@ -796,13 +796,13 @@
       },
       "suppresses_rules": [],
       "suppression_scope": "global",
-      "physiology_basis": "Przedział 6–15 powtórzeń zapewnia najbardziej ekonomiczny balans między wysokim napięciem mechanicznym, liczbą powtórzeń efektywnych oraz niskim zmęczeniem osiowym na jedną serię.",
-      "message_template": "Mały udział ekonomicznego zakresu hipertroficznego 6–15 powt. (tylko {{pct_sets_hypertrophy_6_15}}% serii roboczych).",
-      "actionable_fix": "Zbuduj rdzeń większości serii akcesoryjnych i wielostawowych w widełkach 6–12 lub 8–15 powtórzeń."
+      "physiology_basis": "Zakres 6–15 powtórzeń jest kategorią używaną w zestawieniu. Rozwój mięśni jest możliwy także w innych zakresach.",
+      "message_template": "Serie po 6–15 powtórzeń stanowią {{pct_sets_hypertrophy_6_15}}% serii roboczych.",
+      "actionable_fix": "Porównaj zapisy z planem. Jeśli chcesz sprawdzić inny zakres, zmień go w jednym ćwiczeniu i obserwuj efekty."
     },
     {
       "rule_id": "INT_BW_HIGH_REPS_NEED_EXTERNAL_LOAD",
-      "title": "Za łatwe ćwiczenia z masą ciała (czas dopiąć ciężar)",
+      "title": "Więcej powtórzeń w ćwiczeniu z masą ciała",
       "category": "INTENSITY_AND_REP_RANGES",
       "type": "WARNING",
       "severity": 5,
@@ -826,13 +826,13 @@
       },
       "suppresses_rules": [],
       "suppression_scope": "same_exercise",
-      "physiology_basis": "Po przekroczeniu ~12 powtórzeń bez dodatkowego obciążenia w podciąganiu czy dipach bodziec zaczyna być limitowany wytrzymałością lokalną zamiast maksymalnym napięciem mechanicznym.",
+      "physiology_basis": "Sama liczba powtórzeń nie przesądza o konieczności dodania obciążenia.",
       "message_template": "Ćwiczenie {{exercise_name}} z masą ciała wchodzi na {{last_top_reps}}+ powt. bez dodanego ciężaru na pas.",
-      "actionable_fix": "Dołóż +2.5–5 kg na pas/kamizelkę dla {{exercise_name}}, aby wrócić w zakres 6–10 powtórzeń z wyraźnym bodźcem siłowo-hipertroficznym."
+      "actionable_fix": "Jeżeli obecny wariant jest łatwy, rozważ stopniowe zwiększenie trudności przy zachowaniu kontroli ruchu."
     },
     {
       "rule_id": "SPLIT_PPL_LOW_FREQUENCY_MISMATCH",
-      "title": "Plan PPL trenowany za rzadko (za mała częstotliwość partii)",
+      "title": "Rozkład dni w planie PPL",
       "category": "SPLIT_MISMATCH",
       "type": "CON",
       "severity": 9,
@@ -846,13 +846,13 @@
       },
       "suppresses_rules": ["POS_SPLIT_FREQUENCY_SYNERGY"],
       "suppression_scope": "global",
-      "physiology_basis": "System PPL dzielący ciało na 3 niezależne sesje wymaga 5–6 treningów tygodniowo; przy 3 treningach/tydz. każda partia dostaje bodziec zaledwie 1 raz na 7 dni.",
-      "message_template": "Niezgodność systemu PPL z częstotliwością: realizujesz go przy {{real_training_days_per_week}} dniach/tydz. (częstotliwość partii spada poniżej optymalnych 2x/tydz.).",
-      "actionable_fix": "Przy 2–3 dniach w tygodniu zmień podział na Full Body Workout (FBW), a przy 4 dniach przejdź na Upper/Lower."
+      "physiology_basis": "W klasycznym PPL trzy sesje pozwalają przejść jedną rotację. Częstotliwość pracy konkretnej partii zależy od doboru ćwiczeń.",
+      "message_template": "W systemie PPL trenujesz średnio {{real_training_days_per_week}} dni tygodniowo.",
+      "actionable_fix": "Jeśli chcesz ćwiczyć wybrane partie częściej przy tej samej liczbie dni, rozważ trening całego ciała lub podział góra/dół."
     },
     {
       "rule_id": "SPLIT_UPPER_LOWER_TOO_INFREQUENT",
-      "title": "Plan Góra/Dół przy zbyt małej liczbie treningów w tygodniu",
+      "title": "Rozkład dni w planie góra/dół",
       "category": "SPLIT_MISMATCH",
       "type": "CON",
       "severity": 8,
@@ -866,13 +866,13 @@
       },
       "suppresses_rules": ["POS_SPLIT_FREQUENCY_SYNERGY"],
       "suppression_scope": "global",
-      "physiology_basis": "Upper/Lower przy <3 dniach/tydz. daje częstotliwość tylko ok. 1–1.3x/tydz. na każdą grupę mięśniową, przez co okno MPS pozostaje nieaktywne przez większość tygodnia.",
-      "message_template": "Upper/Lower przy zaledwie {{real_training_days_per_week}} dniach/tydz. daje za rzadki bodziec dla poszczególnych grup mięśniowych.",
-      "actionable_fix": "Przy 2–3 wejściach w tygodniu zastąp układ Upper/Lower dwoma lub trzema wariantami FBW A/B."
+      "physiology_basis": "Przy naprzemiennych dniach góry i dołu liczba treningów wpływa na częstotliwość powtarzania każdego wariantu.",
+      "message_template": "W systemie góra/dół trenujesz średnio {{real_training_days_per_week}} dni tygodniowo.",
+      "actionable_fix": "Jeśli brakuje czasu na pełną rotację, rozważ połączenie wybranych ćwiczeń na górę i dół podczas jednej sesji."
     },
     {
       "rule_id": "SPLIT_FBW_TOO_FREQUENT",
-      "title": "Plan FBW wykonywany zbyt często w tygodniu",
+      "title": "Częste treningi całego ciała",
       "category": "SPLIT_MISMATCH",
       "type": "WARNING",
       "severity": 7,
@@ -886,13 +886,13 @@
       },
       "suppresses_rules": ["POS_SPLIT_FREQUENCY_SYNERGY"],
       "suppression_scope": "global",
-      "physiology_basis": "Powyżej 3.6 pełnych sesji FBW tygodniowo nieuchronnie pojawiają się dni treningowe bez pełnego 48-godzinnego odstępu dla stawów, OUN i prostowników grzbietu.",
-      "message_template": "Zbyt wysoka częstotliwość FBW: średnio {{real_training_days_per_week}} dni/tydz. (zalecane maks. 3 dni z minimum 48h przerwy).",
-      "actionable_fix": "Jeśli chcesz trenować 4–5 razy w tygodniu, przełącz się na podział Upper/Lower lub Push/Pull."
+      "physiology_basis": "Przy częstym FBW warto sprawdzić, ile serii i jaki wysiłek przypadają na kolejne dni dla tej samej partii.",
+      "message_template": "W systemie FBW trenujesz średnio {{real_training_days_per_week}} dni tygodniowo.",
+      "actionable_fix": "Jeśli odczuwasz zmęczenie na kolejnej sesji, rozważ zmianę akcentów między dniami lub podział góra/dół."
     },
     {
       "rule_id": "SPLIT_BRO_SPLIT_LOW_FREQUENCY_MPS",
-      "title": "Bro Split (1 partia/tydzień — rzadka stymulacja wzrostu MPS)",
+      "title": "Trening z podziałem na partie (Bro Split)",
       "category": "SPLIT_MISMATCH",
       "type": "WARNING",
       "severity": 6,
@@ -905,13 +905,13 @@
       },
       "suppresses_rules": ["POS_SPLIT_FREQUENCY_SYNERGY"],
       "suppression_scope": "global",
-      "physiology_basis": "Trenowanie każdej partii bezpośrednio raz na 7 dni wykorzystuje okno podwyższonej syntezy białek (24–48h) tylko raz w tygodniu i sprzyja nadmiarowi serii na jednej sesji.",
-      "message_template": "Wykryto klasyczny Bro Split (1 partia/dzień) — niska częstotliwość stymulacji MPS (~1x/tydz. na grupę mięśniową).",
-      "actionable_fix": "Rozbij obecną tygodniową liczbę serii na 2 ekspozycje w tygodniu w układzie Upper/Lower (4 dni) lub PPL (5–6 dni), bez dokładania dodatkowych godzin na siłowni."
+      "physiology_basis": "Taki podział może skupiać wiele serii na jednej sesji. Częstotliwość sama w sobie nie określa skuteczności planu.",
+      "message_template": "Aplikacja rozpoznała układ Bro Split z osobnymi dniami dla wybranych partii.",
+      "actionable_fix": "Jeśli trudno utrzymać jakość ostatnich serii, rozważ podział tej samej objętości na więcej dni."
     },
     {
       "rule_id": "SPLIT_ARNOLD_SYNERGIST_OVERLAP_RISK",
-      "title": "Konflikt regeneracji ramion i barków dzień po dniu w Arnold Split",
+      "title": "Krótkie odstępy między sesjami w Arnold Split",
       "category": "SPLIT_MISMATCH",
       "type": "WARNING",
       "severity": 7,
@@ -926,12 +926,12 @@
       "suppresses_rules": ["POS_SPLIT_FREQUENCY_SYNERGY"],
       "suppression_scope": "global",
       "physiology_basis": "W Arnold Splicie dzień Barki+Ramiona następuje często tuż po dniu Klatka+Plecy, w którym triceps, biceps i przedni bark pracowały jako synergiści bez dnia odpoczynku.",
-      "message_template": "Konflikt regeneracyjny w Arnold Split: nakładanie pracy synergistów ramion i barków dzień po dniu ({{same_muscle_lt_36h_violations}} nakładki <36h).",
-      "actionable_fix": "Wstaw dzień Nóg lub dzień wolny pomiędzy treningiem Klatka+Plecy a sesją Barki+Ramiona (np. Klatka+Plecy -> Nogi -> Barki+Ramiona -> Wolne)."
+      "message_template": "W systemie Arnold Split liczba odstępów poniżej 36 h dla tej samej partii wynosi {{same_muscle_lt_36h_violations}}.",
+      "actionable_fix": "Jeśli zmęczenie ramion utrudnia kolejną sesję, rozważ wstawienie dnia nóg lub odpoczynku między te treningi."
     },
     {
       "rule_id": "SPLIT_SESSION_TOO_LONG_OVERLOADED",
-      "title": "Za długie lub przeładowane objętościowo sesje treningowe",
+      "title": "Długie sesje lub wiele serii na treningu",
       "category": "SPLIT_MISMATCH",
       "type": "CON",
       "severity": 7,
@@ -951,8 +951,8 @@
       },
       "suppresses_rules": [],
       "suppression_scope": "global",
-      "physiology_basis": "Sesje przekraczające 25–30 serii roboczych lub 100–105 minut powodują gwałtowny wzrost zmęczenia centralnego, spadek napięcia mechanicznego w końcówce i wydłużenie kortyzolowej odpowiedzi stresowej.",
-      "message_template": "Sesje przeładowane objętościowo lub czasowo: mediana {{median_session_duration_min}} min, średnio {{avg_working_sets_per_session}} serii roboczych/sesję{{long_session_drivers}}.",
+      "physiology_basis": "Długość sesji zależy m.in. od doboru ćwiczeń i przerw. Sam czas nie jest miarą zmęczenia.",
+      "message_template": "Mediana czasu sesji wynosi {{median_session_duration_min}} min, średnia liczba serii roboczych to {{avg_working_sets_per_session}}{{long_session_drivers}}.",
       "actionable_fix": "{{long_session_fix_hint}}"
     },
     {
@@ -973,9 +973,9 @@
       },
       "suppresses_rules": [],
       "suppression_scope": "global",
-      "physiology_basis": "Gęstość poniżej 11 serii/godzinę przy sesjach powyżej 90 minut oznacza nadmierne przestoje między seriami izolacyjnymi, sztucznie rozciągające trening bez zysku dla głównych bojów.",
+      "physiology_basis": "Liczba serii na godzinę uwzględnia też czas na przygotowanie sprzętu i przerwy dostosowane do wysiłku.",
       "message_template": "Niska gęstość sesji ({{session_density_sets_per_hour}} serii/h przy medianie czasu {{median_session_duration_min}} min).",
-      "actionable_fix": "Utrzymaj dłuższe przerwy 150–210s wyłącznie dla bojów wielostawowych, a na maszynach i izolacjach skróć timer do 60–90s lub sparuj ćwiczenia antagonistyczne."
+      "actionable_fix": "Jeśli chcesz skrócić sesję, sprawdź czas między ćwiczeniami i zaplanuj kolejność korzystania ze sprzętu."
     },
     {
       "rule_id": "HYG_SHORT_HISTORY_TEMPLATE_ONLY_MODE",
@@ -1152,7 +1152,7 @@
     },
     {
       "rule_id": "POS_FULL_PATTERN_AND_JOINT_COVERAGE",
-      "title": "Pełne pokrycie 6 głównych wzorców i ćwiczeń ochronnych",
+      "title": "Wszystkie sześć wzorców i dodatkowe partie w zapisie",
       "category": "POSITIVE_SIGNALS",
       "type": "PRO",
       "severity": 2,
@@ -1168,13 +1168,13 @@
       },
       "suppresses_rules": [],
       "suppression_scope": "global",
-      "physiology_basis": "Pełne pokrycie 6 bazowych wzorców ruchowych oraz uwzględnienie tyłu barku, łydek i stabilizacji tułowia zabezpiecza zrównoważony rozwój całego układu ruchu.",
-      "message_template": "Kompletna architektura biomechaniczna: pokryto wszystkie 6/6 głównych wzorców oraz uwzględniono słabe ogniwa (tył barku, łydki, core).",
-      "actionable_fix": "Utrzymaj komplet obecnych wzorców ruchowych jako stały fundament każdego bloku treningowego."
+      "physiology_basis": "Model sprawdza obecność ćwiczeń przypisanych do wybranych kategorii. Nie mierzy równomierności rozwoju mięśni.",
+      "message_template": "W zapisie są wszystkie wzorce ruchowe modelu (6/6) oraz praca na tył barków, łydki i tułów.",
+      "actionable_fix": "Porównaj ten rozkład z celem bieżącego bloku."
     },
     {
       "rule_id": "POS_IDEAL_STRUCTURAL_RATIOS",
-      "title": "Wzorcowy balans mięśniowy (Push:Pull i przód:tył uda)",
+      "title": "Proporcje serii w zakresie odniesienia aplikacji",
       "category": "POSITIVE_SIGNALS",
       "type": "PRO",
       "severity": 2,
@@ -1192,13 +1192,13 @@
       },
       "suppresses_rules": [],
       "suppression_scope": "global",
-      "physiology_basis": "Zrównoważone proporcje agonistów do antagonistów chronią stożek rotatorów oraz stawy kolanowe przy rosnących obciążeniach.",
-      "message_template": "Wzorcowy balans strukturalny: Push:Pull = {{push_pull_ratio}}:1, Quads:Hams = {{quads_hamstrings_ratio}}:1, udział nóg = {{lower_body_volume_share_pct}}%.",
-      "actionable_fix": "Zachowaj aktualny podział objętości między wypychaniem/przyciąganiem oraz przodem/tyłem uda."
+      "physiology_basis": "Te proporcje opisują serie w wybranym okresie. Nie są normą zdrowotną ani oceną ryzyka urazu barku czy kolana.",
+      "message_template": "Wypychanie do przyciągania {{push_pull_ratio}}:1, przód do tyłu uda {{quads_hamstrings_ratio}}:1, udział nóg {{lower_body_volume_share_pct}}%.",
+      "actionable_fix": "Sprawdź zgodność z założeniami planu. Nie musisz utrzymywać stałych proporcji między blokami."
     },
     {
       "rule_id": "POS_OPTIMAL_MAV_WITHOUT_JUNK_VOLUME",
-      "title": "Większość partii w strefie wzrostu MAV bez junk volume",
+      "title": "Objętość w przedziałach modelu",
       "category": "POSITIVE_SIGNALS",
       "type": "PRO",
       "severity": 2,
@@ -1213,13 +1213,13 @@
       },
       "suppresses_rules": [],
       "suppression_scope": "global",
-      "physiology_basis": "Większość głównych grup mięśniowych otrzymuje produktywną objętość MEV–MAV bez przekraczania indywidualnego sufitu serii na jedną sesję ani MRV.",
-      "message_template": "Wysoka efektywność dystrybucji objętości: {{muscles_in_mav_count}} partii w strefie MEV/MAV, zero przekroczeń MRV i brak junk volume sesyjnego.",
-      "actionable_fix": "Dokładaj objętość tylko punktowo o +1–2 serie w partiach wykazujących stagnację przy zachowanej regeneracji."
+      "physiology_basis": "Wynik porównuje objętość z orientacyjnymi zakresami tygodniowymi i progiem dla pojedynczej sesji.",
+      "message_template": "Liczba partii w zakresie modelu wynosi {{muscles_in_mav_count}}. Nie wykryto przekroczeń MRV ani progu serii na sesję.",
+      "actionable_fix": "Porównuj te wartości z wynikami i odczuwanym wysiłkiem w kolejnych tygodniach."
     },
     {
       "rule_id": "POS_SPLIT_FREQUENCY_SYNERGY",
-      "title": "Idealne dopasowanie planu do Twojej liczby dni treningowych",
+      "title": "Częstotliwość w zakresie typowym dla wybranego podziału",
       "category": "POSITIVE_SIGNALS",
       "type": "PRO",
       "severity": 2,
@@ -1234,9 +1234,9 @@
       },
       "suppresses_rules": [],
       "suppression_scope": "global",
-      "physiology_basis": "Dopasowanie podziału treningowego do faktycznej liczby dni w tygodniu zapewnia wielokrotne szczyty MPS przy pełnej regeneracji pomiędzy jednostkami.",
-      "message_template": "Optymalne dopasowanie systemu ({{detected_system_name}}) do Twojej realnej częstotliwości ({{real_training_days_per_week}} dni/tydz.) i brak konfliktów <36h.",
-      "actionable_fix": "Kontynuuj wybrany split treningowy bez konieczności zmiany podziału dni."
+      "physiology_basis": "Model zestawia liczbę dni z założeniami podziału. Nie ustala indywidualnego czasu regeneracji.",
+      "message_template": "{{detected_system_name}} · {{real_training_days_per_week}} dni tygodniowo. Nie wykryto odstępów poniżej 36 h dla tej samej partii.",
+      "actionable_fix": "Jeśli ten podział odpowiada Twoim celom i możliwościom czasowym, możesz go utrzymać."
     },
     {
       "rule_id": "POS_HIGH_CONSISTENCY_AND_LOW_CHAOS",
@@ -1256,13 +1256,13 @@
       },
       "suppresses_rules": [],
       "suppression_scope": "global",
-      "physiology_basis": "Stabilność doboru ćwiczeń (powtarzalność >= 65%) oraz ciągłość bez długich przerw pozwalają ocenić realną hipertrofię i adaptację siłową zamiast losowej zmienności.",
+      "physiology_basis": "Powtarzalny dobór ćwiczeń ułatwia porównywanie wyników. Z dziennika nie da się bezpośrednio odczytać zmian masy mięśniowej.",
       "message_template": "Wysoka konsekwencja i standaryzacja bodźca: wskaźnik powtarzalności = {{exercise_repeatability_index}}, najdłuższa przerwa tylko {{max_gap_days}} dni.",
       "actionable_fix": "Utrzymuj stały zestaw ćwiczeń do zakończenia bieżącego mezocyklu lub do momentu wystąpienia wyraźnej stagnacji."
     },
     {
       "rule_id": "POS_CLEAN_AXIAL_FATIGUE_SFR_DESIGN",
-      "title": "Dobre zarządzanie zmęczeniem osiowym i właściwa kolejność bojów",
+      "title": "Wskaźnik obciążenia osiowego i kolejność zgodne z modelem",
       "category": "POSITIVE_SIGNALS",
       "type": "PRO",
       "severity": 2,
@@ -1277,9 +1277,9 @@
       },
       "suppresses_rules": [],
       "suppression_scope": "global",
-      "physiology_basis": "Rozsądne zarządzanie zmęczeniem osiowym (maks. 1 ciężki bój osiowy na sesję) i właściwa kolejność ćwiczeń maksymalizują SFR i jakość serii w drugiej połowie treningu.",
-      "message_template": "Dobry dobór SFR i kolejności: obciążenie osiowe pod kontrolą (maks. {{session_axial_fatigue_load_max}}) i zero błędów kolejności bojów.",
-      "actionable_fix": "Zachowaj obecną sekwencję: najpierw główny bój wielostawowy, potem ćwiczenia wspierane i izolacje."
+      "physiology_basis": "Model sprawdza kolejność i klasyfikację ćwiczeń. Nie mierzy rzeczywistego zmęczenia.",
+      "message_template": "Maksymalny wskaźnik obciążenia osiowego wynosi {{session_axial_fatigue_load_max}}. Reguła kolejności ćwiczeń nie wykryła odstępstw.",
+      "actionable_fix": "Jeśli najważniejsze ćwiczenia wykonujesz zgodnie z planem, możesz zachować obecną kolejność."
     },
     {
       "rule_id": "POS_COMPLETE_HYGIENE_DATA_LOGGING",
@@ -1298,8 +1298,8 @@
       },
       "suppresses_rules": [],
       "suppression_scope": "global",
-      "physiology_basis": "Kompletne dane ciężaru oraz RPE bez błędów wpisu pozwalają jednoznacznie oddzielić wysiłek produktywny od rozgrzewki i wcześnie wychwycić przeciążenia.",
-      "message_template": "Wysoka higiena logowania danych: ciężary uzupełnione w {{weighted_sets_pct}}%, RPE w {{rpe_logged_pct}}% serii, zero literówek.",
+      "physiology_basis": "Regularny zapis ciężaru i RPE pomaga porównywać podobne serie. Warto osobno oznaczać rozgrzewki.",
+      "message_template": "Zapisano {{weighted_sets_pct}}% ciężarów i {{rpe_logged_pct}}% ocen RPE. Filtr nie wykrył skrajnych wartości.",
       "actionable_fix": "Kontynuuj ten standard zapisu serii i RPE w aplikacji Strive."
     }
   ]

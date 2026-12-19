@@ -28,7 +28,7 @@
     { pattern_id: "hip_hinge", name_pl: "Dominacja biodra", tier: "mandatory_primary" },
     { pattern_id: "core_anti_rotation", name_pl: "Core / Antyrotacja", tier: "auxiliary_essential" },
     { pattern_id: "unilateral", name_pl: "Jednostronne (L/P)", tier: "auxiliary_essential" },
-    { pattern_id: "joint_health_isolation", name_pl: "Ochrona stawów (Tył barku / Łydki)", tier: "auxiliary_essential" },
+    { pattern_id: "joint_health_isolation", name_pl: "Izolacje dodatkowe (tył barku, łydki, rotatory)", tier: "auxiliary_essential" },
     { pattern_id: "hypertrophy_isolation", name_pl: "Izolacje hipertroficzne (SFR)", tier: "auxiliary_hypertrophy" },
   ];
 
@@ -1565,7 +1565,7 @@
         title: `Audyt szablonu planu na sucho (${rotationSummary.daysPerWeek} dni/tydz.)`,
         detail: `Symulowana rotacja tygodniowa: ${rotStr}. Reguły wymagające historii logów (e1RM trend, RPE, deload) są wyłączone; oceniana jest architektura, objętość frakcyjna i balans.`,
         physiology_basis: "Rotacja zakłada naprzemienne wykonywanie wybranych rutyn w kolejnych dniach treningowych tygodnia (np. 1× FBW A i 1× FBW B przy 2 dniach/tydz.).",
-        action: "Zweryfikuj zielone pasy MAV oraz ewentualne czerwone flagi struktury przed rozpoczęciem bloku.",
+        action: "Sprawdź, czy rozkład serii w symulacji odpowiada celowi planu.",
       });
     }
 
@@ -1574,30 +1574,30 @@
 
   function buildExerciseAdvice(ctx) {
     if (ctx.cls.isBodyweightDom && ctx.recS1Reps >= 11 && ctx.status !== "PROGRES" && ctx.cls.primaryPatternId !== "core_anti_rotation") {
-      return `Robisz śr. ${fmtNum(ctx.recS1Reps)} powt. z masą ciała — dopnij +2.5–5 kg na pas, aby wrócić w zakres 6–10 powt.`;
+      return `Średnio ${fmtNum(ctx.recS1Reps)} powt. z masą ciała. Jeśli obecny wariant jest łatwy, rozważ stopniowe zwiększenie trudności.`;
     }
     if (ctx.cls.isCompound && ctx.recS1Reps <= 5.5 && (ctx.status === "STAGNACJA" || ctx.status === "REGRES" || ctx.midDrops >= 1)) {
-      return "Ściana na 4–5 powt. lub zrzut ciężaru w serii — cofnij ciężar o ~10% i buduj 6–8 powt. podwójną progresją.";
+      return "Przy krótkich seriach sprawdź, czy ciężar pozwala wykonać zaplanowane powtórzenia z kontrolą ruchu. Jeśli nie, rozważ mniejsze obciążenie.";
     }
     if (!ctx.cls.isBodyweightDom && ctx.recS1Reps >= 17 && ctx.cls.primaryPatternId !== "core_anti_rotation" && ctx.cls.primaryBp !== "calves" && ctx.status !== "PROGRES") {
-      return `Bardzo wysokie powtórzenia (${fmtNum(ctx.recS1Reps)} powt.) przy braku wzrostu — zwiększ ciężar o 10–15% i celuj w 8–12 powt.`;
+      return `Średnio ${fmtNum(ctx.recS1Reps)} powt. Jeśli chcesz wykonywać krótsze serie, dobierz obciążenie pozwalające zachować kontrolę ruchu.`;
     }
     if (ctx.cls.isCompound && ctx.timerSec < 120 && ctx.avgDrop !== null && ctx.avgDrop >= 30) {
-      return `Timer to ${ctx.timerSec}s przy spadku ${ctx.avgDrop}% powt. — zwiększ przerwę do 150–180s.`;
+      return `Timer to ${ctx.timerSec} s przy spadku liczby powtórzeń o ${ctx.avgDrop}%. Spróbuj wydłużyć przerwę i porównaj kolejne serie.`;
     }
     if (ctx.status === "REGRES") {
       if (ctx.otherGymRec) return `Spadek o ${Math.abs(ctx.slopeOrDelta)}%, ale widać notatkę o innej siłowni/bramie — porównuj ten sprzęt osobno.`;
-      return `Regres (${ctx.slopeOrDelta}%) — sprawdź zmęczenie tej partii lub zrób tydzień deloadu (-15% ciężaru, połowa serii).`;
+      return `Spadek wyniku (${ctx.slopeOrDelta}%). Porównaj warunki sesji. Jeśli odczuwasz narastające zmęczenie, rozważ lżejszy tydzień.`;
     }
     if (ctx.status === "STAGNACJA") {
       if (ctx.muscleZone === "ABOVE_MRV") {
-        return `Płasko przy objętości partii powyżej MRV (${fmtNum(ctx.muscleWeekly)} s/t) — odejmij 1–2 serie zamiast dokładać.`;
+        return `Stabilny wynik powyżej umownego progu MRV (${fmtNum(ctx.muscleWeekly)} serii/tydz.). Sprawdź, czy obecna liczba serii pozwala utrzymać technikę.`;
       }
       if (ctx.muscleZone === "MV_MAINTENANCE" || ctx.muscleZone === "BELOW_MV") {
-        return `Brak skoku przy niskiej objętości partii (${fmtNum(ctx.muscleWeekly)} s/t) — dołóż +1–2 serie w drugim dniu lub podbij intensywność do 1 RIR.`;
+        return `Stabilny wynik przy ${fmtNum(ctx.muscleWeekly)} seriach tygodniowo. Jeśli to Twój priorytet, rozważ stopniowe zwiększenie liczby serii i obserwuj efekty.`;
       }
       if (!ctx.cls.isCompound && ctx.timerSec >= 150) {
-        return `Stagnacja na izolacji (timer ${ctx.timerSec}s) — skróć przerwę do 60–90s, pilnuj pełnej kontroli ekscentryki i dorzuć +1 powt.`;
+        return `Wynik w ćwiczeniu izolowanym pozostaje stabilny (timer ${ctx.timerSec} s). Przed zmianą obciążenia spróbuj stopniowo zwiększyć liczbę powtórzeń.`;
       }
       return ctx.cls.isCompound
         ? "Brak skoku w ostatnich tygodniach — ustaw jasny zakres powtórzeń (np. 6–8 lub 8–10) i dokładaj ciężar dopiero po domknięciu wszystkich serii."
@@ -1658,7 +1658,7 @@
     if (kneeDom && (kneeDom.zone === "Niska" || kneeDom.zone === "Brak")) {
       const cur = currentForPattern(kneeDom);
       const suggestion = cur.length
-        ? `Podbij o +1–2 serie w drugim dniu tygodnia obecne ćwiczenie (${cur.join(" / ")}) lub dodaj drugi wariant.`
+        ? `Jeśli chcesz zwiększyć udział tego ruchu, rozważ dodanie serii w ćwiczeniu ${cur.join(" / ")} lub innego wariantu.`
         : "Rozważ ruch kolanowy, np. przysiad lub wyciskanie nogami na suwnicy.";
       hints.push({
         cls: "is-warn",
@@ -1670,7 +1670,7 @@
     if (hipHinge && (hipHinge.zone === "Niska" || hipHinge.zone === "Brak")) {
       const cur = currentForPattern(hipHinge);
       const suggestion = cur.length
-        ? `Zwiększ dawkę w ${cur.join(" / ")} do min. 4 serii/tydz. (lub rozłóż na 2 sesje).`
+        ? `Sprawdź, czy liczba serii w ${cur.join(" / ")} odpowiada celowi. Jeśli zależy Ci na tej partii, rozważ dodatkowe serie.`
         : "Rozważ ruch biodrowy, np. rumuński martwy ciąg.";
       hints.push({
         cls: "is-warn",
@@ -1689,7 +1689,7 @@
         text: totalBack >= 8
           ? `Łącznie z wiosłowaniami${rowNames.length ? ` (${rowNames.join(", ")})` : ""} plecy dostają ${fmtNum(totalBack)} s/t — podciąganie możesz zostawić lub podbić o +1 serię.`
           : (curVp.length
-            ? `Podbij ${curVp[0]} o +1–2 serie albo dorzuć w drugim dniu.`
+            ? `Jeśli zależy Ci na tym ruchu, rozważ uwzględnienie ${curVp[0]} w kolejnym dniu.`
             : "Rozważ podciąganie lub ściąganie drążka."),
       });
     }
@@ -1701,7 +1701,7 @@
         cls: hPushVal >= 5 ? "is-info" : "is-warn",
         title: `Wypychanie pionowe (${fmtNum(vertPush.perWeek)} s/t)`,
         text: hPushVal >= 5
-          ? `Przy ${fmtNum(hPushVal)} s/t wyciskania na klatkę${curHoriz.length ? ` (${curHoriz[0]})` : ""} przedni akton ma już ${fmtNum(pmm.front_delts.weekly_sets_fractional)} s/t — nie wymaga dokładania.`
+          ? `Przy ${fmtNum(hPushVal)} s/t wyciskania na klatkę${curHoriz.length ? ` (${curHoriz[0]})` : ""} model przypisuje przedniej części barków łącznie ${fmtNum(pmm.front_delts.weekly_sets_fractional)} s/t. Uwzględnij też tę pracę w planie.`
           : "Rozważ wyciskanie nad głowę.",
       });
     }
@@ -1713,8 +1713,8 @@
       const freqNote = !isTemplateDryRun && sm.real_training_days_per_week < 1.85 ? ` przy ${fmtNum(sm.real_training_days_per_week)} sesjach/tydz.` : "";
       hints.push({
         cls: "is-warn",
-        title: "Niskie wzorce poziome",
-        text: `Do progu 4–6 s/t brakuje w: ${lowNames.join(" oraz ")}${freqNote}. Podnieś do min. 3 serii na sesję przy 2×/tydz.`,
+        title: "Mniej serii ruchów poziomych",
+        text: `Poniżej zakresu modelu — ${lowNames.join(" oraz ")}${freqNote}. Sprawdź, czy to odpowiada celowi treningu.`,
       });
     }
 
@@ -1756,9 +1756,9 @@
     if (!pluses.length) {
       const mavMuscles = volume.filter((v) => v.zoneCode === "MEV_TO_MAV" || v.zoneCode === "UPPER_MAV").map((v) => v.bucket);
       if (mavMuscles.length) {
-        pluses.push(`W strefie wzrostu MEV/MAV: ${mavMuscles.slice(0, 4).join(", ")}${mavMuscles.length > 4 ? ` (+${mavMuscles.length - 4})` : ""}.`);
+        pluses.push(`W zakresie modelu od MEV do MRV — ${mavMuscles.slice(0, 4).join(", ")}${mavMuscles.length > 4 ? ` (+${mavMuscles.length - 4})` : ""}.`);
       } else if (ratios.pushPullRatio >= 0.65 && ratios.pushPullRatio <= 1.3) {
-        pluses.push(`Zrównoważony bilans Push:Pull (${fmtNum(ratios.pushPullRatio)}:1).`);
+        pluses.push(`Proporcja serii Push:Pull (${fmtNum(ratios.pushPullRatio)}:1).`);
       } else {
         pluses.push(`Rozpoznana baza: ${system.name} (${fmtNum(m.freqPerWeek)}×/tydz.).`);
       }
@@ -1803,17 +1803,17 @@
         improves.push(`Płaski trend w ${stagEx.name} — brak wyraźnego skoku ciężaru/powtórzeń.`);
         nextSteps.push(stagEx.advice);
       } else if (lowM.length) {
-        improves.push(`Poniżej progu wzrostu MEV pozostają: ${lowM.slice(0, 3).join(", ")}.`);
-        nextSteps.push(`Jeśli zależy Ci na ich wzroście, dorzuć +2–3 serie/tydz. na ${lowM[0]}.`);
+        improves.push(`Poniżej punktu odniesienia MEV — ${lowM.slice(0, 3).join(", ")}.`);
+        nextSteps.push(`Jeśli priorytetem jest partia „${lowM[0]}”, sprawdź przypisanie ćwiczeń i rozważ stopniowe zwiększenie liczby serii.`);
       } else {
-        improves.push("Brak krytycznych błędów w analizowanym zakresie.");
-        nextSteps.push(`Trzymaj konsekwentnie obecny plan (${fmtNum(sm.real_training_days_per_week)}×/tydz.) i progresuj na 1–2 RIR.`);
+        improves.push("Brak dodatkowych uwag dla wybranego zakresu.");
+        nextSteps.push(`Jeśli treningi (${fmtNum(sm.real_training_days_per_week)}×/tydz.) odpowiadają Twoim celom, możesz utrzymać obecny plan.`);
       }
     }
 
     const verdict = issueFlags.some((f) => f.type === "CON")
-      ? "Wymaga korekt priorytetowych"
-      : (issueFlags.length >= 2 ? "Dobry trzon, drobne luki do poprawy" : "Spójny, dobrze zbilansowany plan");
+      ? "Priorytety do sprawdzenia"
+      : (issueFlags.length >= 2 ? "Kilka obserwacji do sprawdzenia" : "Brak priorytetowych uwag modelu");
 
     return {
       verdict,
@@ -2625,13 +2625,13 @@
           zoneLabel = wFrac === 0 ? "Brak" : `Poniżej MV (<${mSpec.mv_sets})`;
         } else if (wFrac < mSpec.mev_sets) {
           zoneCode = "MV_MAINTENANCE";
-          zoneLabel = `Podtrzymanie MV (${mSpec.mv_sets}–${mSpec.mev_sets})`;
+          zoneLabel = `MV–MEV (${mSpec.mv_sets}–${mSpec.mev_sets})`;
         } else if (wFrac <= mSpec.mav_sets_max) {
           zoneCode = wFrac >= (mSpec.mav_sets_min + mSpec.mav_sets_max) / 2 ? "UPPER_MAV" : "MEV_TO_MAV";
-          zoneLabel = wFrac >= mSpec.mav_sets_min ? "Optymalna (MAV)" : "Umiarkowana (MEV)";
+          zoneLabel = wFrac >= mSpec.mav_sets_min ? "Zakres MAV" : "Umiarkowana (MEV)";
         } else if (wFrac <= mSpec.mrv_sets) {
           zoneCode = "UPPER_MAV";
-          zoneLabel = "Górne MAV";
+          zoneLabel = "MAV–MRV";
         } else {
           zoneCode = "ABOVE_MRV";
           zoneLabel = `Powyżej MRV (>${mSpec.mrv_sets})`;
@@ -2701,11 +2701,11 @@
       let zone = "Brak";
       if (total > 0) {
         if (pSpec.tier === "mandatory_primary") {
-          zone = perWeek < mandatoryMinOpt ? "Niska" : perWeek <= 18 ? "Optymalna" : "Wysoka";
+          zone = perWeek < mandatoryMinOpt ? "Niska" : perWeek <= 18 ? "W zakresie modelu" : "Wysoka";
         } else if (pSpec.tier === "auxiliary_hypertrophy") {
-          zone = perWeek < 2 ? "Niska" : perWeek <= 18 ? "Optymalna" : "Wysoka";
+          zone = perWeek < 2 ? "Niska" : perWeek <= 18 ? "W zakresie modelu" : "Wysoka";
         } else {
-          zone = perWeek < 2 ? "Niska" : perWeek <= 14 ? "Optymalna" : "Wysoka";
+          zone = perWeek < 2 ? "Niska" : perWeek <= 14 ? "W zakresie modelu" : "Wysoka";
         }
       }
       const breakdown = pa
@@ -2900,8 +2900,8 @@
       ? ` — najwięcej serii zbierają: ${topIsosForLong.join(", ")}`
       : (topCompForLong.length ? ` — najwięcej serii w: ${topCompForLong.join(", ")}` : "");
     const longSessionFixHint = topIsosForLong.length >= 2
-      ? `Ogranicz serie na izolacjach (${topIsosForLong.join(", ")}) do 2–3 na ćwiczenie albo połącz niekonkurujące stacje (np. kończyny/core) w superserie, żeby zejść do 16–24 serii na sesję.`
-      : "Ogranicz liczbę serii roboczych na sesję do 16–24 (6–8 stacji) albo przenieś nadmiarowe ćwiczenia na dodatkowy dzień treningowy.";
+      ? `Jeśli chcesz skrócić trening, sprawdź, czy można przenieść część izolacji (${topIsosForLong.join(", ")}) na inny dzień.`
+      : "Jeśli sesje trwają dłużej, niż planujesz, rozważ przeniesienie części ćwiczeń na inny dzień.";
 
     const evidence = {
       badOrderExamples,
@@ -3099,11 +3099,11 @@
         lines.push("### " + reportText(card.title), reportText(card.detail), reportText(card.action), reportText(card.why), "");
       }
     }
-    lines.push("## 1. Wyniki reguł", "");
+    lines.push("## 1. Wyniki reguł", "", "Progi objętości i proporcje serii to orientacyjne wartości modelu. Nie określają stanu zdrowia ani ryzyka urazu. Priorytet wskazuje kolejność przeglądu reguł.", "");
 
     if (scope.edgeFlags.length) {
       for (const f of scope.edgeFlags) {
-        lines.push(`- **[${f.type} · ${f.categoryPl || f.category} · ${f.severityScore}/10] ${reportText(f.title)}** (\`${f.rule_id}\`): ${reportText(f.detail)} | *Akcja:* ${reportText(f.action)}`);
+        lines.push(`- **[${f.type} · ${f.categoryPl || f.category} · priorytet ${f.severityScore}/10] ${reportText(f.title)}** (\`${f.rule_id}\`): ${reportText(f.detail)} | *Akcja:* ${reportText(f.action)}`);
       }
     } else {
       lines.push(m.assessmentAvailable ? "- Brak aktywnych flag regułowych." : "- Brak danych do oceny przypisania ćwiczeń.");

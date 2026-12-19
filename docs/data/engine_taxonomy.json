@@ -211,7 +211,7 @@
         "joint_actions": "Przywodzenie i wyprost ramienia z pozycji nad głową, depresja łopatki",
         "primary_muscles": ["lats_upper_back"],
         "synergists": ["biceps", "rear_delts", "forearms"],
-        "biomechanical_role": "Rozwój najszerszego grzbietu (szerokość) i dekompresja obręczy barkowej"
+        "biomechanical_role": "Praca mięśni grzbietu, w tym mięśnia najszerszego grzbietu"
       },
       {
         "pattern_id": "knee_dominant",
@@ -220,16 +220,16 @@
         "joint_actions": "Jednoczesne głębokie zgięcie stawu kolanowego i biodrowego z dominacją prostowników kolana",
         "primary_muscles": ["quads"],
         "synergists": ["glutes", "erector_spinae"],
-        "biomechanical_role": "Rozwój czworogłowych uda, tolerancji ścięgna rzepki i siły nóg"
+        "biomechanical_role": "Praca mięśni czworogłowych uda przy prostowaniu kolan"
       },
       {
         "pattern_id": "hip_hinge",
         "name_pl": "Dominacja biodra (zawias biodrowy)",
         "tier": "mandatory_primary",
-        "joint_actions": "Maksymalne zgięcie i wyprost w stawie biodrowym przy minimalnym zgięciu kolan i izometrii kręgosłupa",
+        "joint_actions": "Zgięcie i wyprost w stawach biodrowych przy stabilizacji tułowia",
         "primary_muscles": ["hamstrings", "glutes"],
         "synergists": ["erector_spinae", "traps_upper", "forearms"],
-        "biomechanical_role": "Ochrona więzadła krzyżowego przedniego (ACL), siła tylnej taśmy i profilaktyka bólów pleców"
+        "biomechanical_role": "Praca pośladków i mięśni tylnej części uda przy wyproście biodra"
       },
       {
         "pattern_id": "core_anti_rotation",
@@ -247,25 +247,25 @@
         "joint_actions": "Praca jednorącz lub jednonóż wymuszająca stabilizację w płaszczyźnie czołowej i poprzecznej",
         "primary_muscles": ["quads", "glutes", "lats_upper_back"],
         "synergists": ["abs_core"],
-        "biomechanical_role": "Wyrównywanie dysproporcji L/P, aktywacja pośladkowego średniego i ograniczenie deficytu bilateralnego"
+        "biomechanical_role": "Możliwość osobnej pracy prawej i lewej strony"
       },
       {
         "pattern_id": "joint_health_isolation",
-        "name_pl": "Izolacje ochronne (Tył barku / Łydki / Rotatory)",
+        "name_pl": "Izolacje dodatkowe (tył barku, łydki, rotatory)",
         "tier": "auxiliary_essential",
         "joint_actions": "Izolowana praca nad rotatorami zewnętrznymi, tylnym aktonem barku oraz mięśniem płaszczkowatym i brzuchatym łydki",
         "primary_muscles": ["rear_delts", "calves"],
         "synergists": ["traps_upper"],
-        "biomechanical_role": "Prewencja ciasnoty podbarkowej i tendinopatii przy ciężkim wyciskaniu oraz przysiadach"
+        "biomechanical_role": "Ukierunkowana praca wybranych mięśni barków lub łydek"
       },
       {
         "pattern_id": "hypertrophy_isolation",
-        "name_pl": "Izolacje hipertroficzne o wysokim SFR",
+        "name_pl": "Ćwiczenia izolowane",
         "tier": "auxiliary_hypertrophy",
-        "joint_actions": "Ruchy jednostawowe dostarczające napięcia mechanicznego przy minimalnym zmęczeniu osiowym i OUN",
+        "joint_actions": "Ruchy skupione na pracy w jednym stawie",
         "primary_muscles": ["biceps", "triceps", "side_delts", "chest", "quads", "hamstrings"],
         "synergists": ["forearms"],
-        "biomechanical_role": "Domknięcie objętości MAV dla kończyn i partii ograniczonych przez zmęczenie w bojach złożonych"
+        "biomechanical_role": "Dodatkowe serie ukierunkowane na wybrane partie"
       }
     ],
     "muscle_groups": [
