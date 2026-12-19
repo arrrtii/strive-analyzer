@@ -27,6 +27,8 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
     kb: null,
     scopeMode: "logs", // "logs" | "templates"
     activePresetId: "ALL",
+    adviceIndex: 0,
+    cards: [],
     selectedRoutines: null, // null = all
     activeTplPresetId: null,
     selectedTemplateIds: new Set(),
@@ -79,6 +81,41 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
       return "tag-regres";
     }
     return "tag-info";
+  }
+
+  function renderAdvice() {
+    const m = window.StriveRecommendations.summary(state.scoped);
+    const tpl = m.isTemplateDryRun;
+    const noData = !m.hasData;
+    const missingSource = tpl ? !state.index.templateRoutines.length : !state.index.sessions.length;
+    const advice = state.cards[state.adviceIndex];
+    const reversed = state.dateFrom && state.dateTo && state.dateFrom > state.dateTo && !tpl;
+    const title = missingSource ? (tpl ? "W pliku nie ma szablonów" : "W pliku nie ma wykonanych treningów") :
+      reversed ? "Sprawdź kolejność dat" : noData ?
+      (tpl ? "Wybierz szablon z seriami" : "Brak treningów siłowych w tym zakresie") :
+      advice?.title || "Podsumowanie analizy";
+    const help = missingSource ? "Przełącz widok lub wczytaj inny plik ze Strive." :
+      reversed ? "Data początkowa jest późniejsza niż końcowa." :
+      tpl ? "Sprawdź wybór szablonów, w tym archiwalnych, lub przejdź do wykonanych treningów." :
+      "Zmień okres lub rutyny. W dzienniku możesz też sprawdzić pozostałe wpisy.";
+    const label = tpl ? "Zalecenia do planu · symulacja" : "Zalecenia z treningów";
+    const buttons = state.cards.length > 1 && !noData ? state.cards.map((c,i) =>
+      `<button type="button" class="tip-index" data-advice="${i}" aria-label="Wskazówka ${i+1}: ${esc(c.title)}" aria-pressed="${i===state.adviceIndex}">${i+1}</button>`).join("") : "";
+    $("advice").innerHTML = `<article class="focus-card ${tpl?"template-focus":""}">
+      <div class="focus-top"><span class="eyebrow">${label}</span><div class="tip-tabs">${buttons}</div></div>
+      <h1>${esc(title)}</h1>
+      <p>${esc(noData ? help : advice?.detail || m.volumeScaleLabel)}</p>
+      ${!noData && advice ? `<div class="next-step"><strong>Co możesz zrobić</strong><p>${esc(advice.action)}</p></div>
+        <details><summary>Dlaczego?</summary><p>${esc(advice.why)}</p>
+        <p>${tpl ? "Symulowane" : "Uwzględnione"} serie robocze · ${m.totalSets}. Bez przypisanej partii · ${m.unmappedSets}.${tpl ? "" : ` Rozpoznane rozgrzewki · ${m.hiddenWarmups}. Wykluczone wartości odstające · ${m.excludedOutliers}.`}</p></details>` : ""}
+      <div class="focus-actions">
+        ${!noData && advice?.exerciseId ? `<button type="button" data-do="evidence">${tpl ? "Sprawdź serie w planie" : "Porównaj serie"} →</button>` : ""}
+        ${missingSource ? `<button type="button" data-do="switch">${tpl ? "Zobacz treningi" : "Zobacz szablony"}</button>` :
+          noData ? `<button type="button" data-do="reset">Pokaż cały zakres</button>` : ""}
+        ${buttons ? `<button type="button" data-do="next">Następna wskazówka</button>` : ""}
+        ${m.journalCount ? `<button type="button" data-do="sessions">${tpl?"Zobacz rotację":"Zobacz dziennik"}</button>` : ""}
+      </div>
+    </article>`;
   }
 
   function sevLabel(f) {
@@ -522,6 +559,12 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
   }
 
   function renderOverview() {
+    if (state.adviceScope !== state.scoped) {
+      state.cards = window.StriveRecommendations.build(state.index, state.scoped);
+      state.adviceIndex = 0;
+      state.adviceScope = state.scoped;
+    }
+    renderAdvice();
     const m = state.scoped.meta;
     const sc = m.statusCounts || {};
     const sys = state.scoped.system;
@@ -1586,6 +1629,59 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
       btn.addEventListener("click", () => {
         activateTab(btn.dataset.tab, true);
       });
+    });
+
+    const advice = document.createElement("div");
+    advice.id = "advice";
+    $("tab-overview").prepend(advice);
+    $("advice").addEventListener("click", e => {
+      const button = e.target.closest("button");
+      if (!button) return;
+      if (button.dataset.do === "switch") {
+        const mode = state.scopeMode === "templates" ? "logs" : "templates";
+        const tab = $("scopeModeTabs").querySelector(`[data-mode="${mode}"]`);
+        tab.click();
+        tab.focus();
+        return;
+      }
+      if (button.dataset.do === "evidence") {
+        state.selectedEid = state.cards[state.adviceIndex].exerciseId;
+        state.mobileDetailOpen = true;
+        $("exSearch").value = "";
+        $("exStatusFilter").value = "ALL";
+        activateTab("exercises", true);
+        if (!document.querySelector(".ex-row-card[aria-pressed=true]")) renderExercises();
+        (isMobileView() ? $("exBackBtn") : document.querySelector(".ex-row-card.selected"))?.focus({preventScroll:true});
+        return;
+      }
+      if (button.dataset.do === "sessions") {
+        $("sessSearch").value = "";
+        state.sessionPage = 0;
+        activateTab("sessions", true);
+        return;
+      }
+      if (button.dataset.do === "reset") {
+        state.selectedRoutines = null;
+        state.activePresetId = "ALL";
+        state.quickDays = "ALL";
+        state.dateFrom = state.dateTo = "";
+        if (state.scopeMode === "templates") {
+          const all = state.index.templateRoutines;
+          const active = all.filter(t => !t.isDeleted);
+          state.selectedTemplateIds = new Set((active.length ? active : all).map(t=>t.id));
+          state.activeTplPresetId = "CUSTOM";
+          $("tplDrawer").classList.remove("hidden");
+        }
+        if ($("filtersBody")?.classList.contains("hidden")) $("filtersBtn").click();
+        renderFilterBar();
+        recomputeScopeAndRender();
+        $("filtersBtn")?.focus();
+        return;
+      }
+      const next = button.dataset.do === "next";
+      state.adviceIndex = next ? (state.adviceIndex+1)%state.cards.length : Number(button.dataset.advice);
+      renderAdvice();
+      $("advice").querySelector(next ? "[data-do=next]" : '[aria-pressed="true"]')?.focus({preventScroll:true});
     });
 
     document.querySelectorAll(".js-scroll-filters-btn").forEach((btn) => {

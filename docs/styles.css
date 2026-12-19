@@ -70,6 +70,41 @@ body {
 
 .hidden { display: none !important; }
 
+#activeScopeLabel {color:var(--muted);line-height:1.5;overflow-wrap:anywhere;min-width:0}
+.focus-card {overflow-wrap:anywhere}
+.focus-card .tip-tabs {flex-wrap:wrap}
+.focus-card {border-radius:20px;padding:clamp(20px,2.4vw,34px);background:#113e38;color:#fff;--highlight:#d5f78f;margin-bottom:16px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:10px 40px;align-items:start}
+.template-focus {background:#22365d;--highlight:#bcd8ff}
+.focus-top,.focus-actions,.tip-tabs {display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.focus-top {grid-column:1/-1;justify-content:space-between}
+.focus-card .eyebrow {color:var(--highlight)}
+.focus-card h1 {grid-column:1;margin:0;font-weight:750;font-size:clamp(23px,2.5vw,36px);line-height:1.19;letter-spacing:-.04em;text-wrap:balance}
+.focus-card p {margin:0;color:#e3efec;font-size:15px;line-height:1.6}
+.focus-card>p,.focus-card details {grid-column:1}
+.next-step {grid-area:2/2/5/3;border-left:2px solid var(--highlight);padding:4px 0 5px 22px}
+.next-step strong {display:block;color:var(--highlight);font-weight:800;margin-bottom:8px}
+.focus-card details {font-size:13px}
+.focus-card details p {font-size:14px;padding-top:6px}
+.focus-card summary {width:fit-content;font-weight:700;padding:5px 0}
+.focus-card button {border-radius:10px;font:inherit;font-weight:700;min-height:40px;padding:8px 14px;border:1px solid #ffffff65;color:white;background:transparent;cursor:pointer}
+.focus-card button:hover {background:#ffffff1a}
+.focus-card button:focus-visible,.focus-card summary:focus-visible {outline:3px solid white;outline-offset:2px}
+.focus-card .tip-index {height:36px;width:36px;min-height:36px;padding:0;border-radius:50%}
+.focus-card [aria-pressed=true],.focus-actions button:first-child {background:var(--highlight);border-color:var(--highlight);color:#152f32}
+
+@media (max-width: 899px) {
+  .scope-summary-pill {width:auto;padding:0}
+  .focus-card {display:flex;flex-direction:column;align-items:stretch;gap:10px}
+  .next-step {padding:0 0 0 14px;margin:4px 0}
+}
+@media (max-width: 760px) {
+  .filter-bar-inner {padding:10px 12px 0}
+  .focus-card {padding:18px 16px}
+  .focus-card p {font-size:14px}
+  .focus-card .eyebrow {font-size:10.5px}
+  .tip-tabs {gap:5px}
+}
+
 .topbar {
   position: sticky;
   top: 0;
