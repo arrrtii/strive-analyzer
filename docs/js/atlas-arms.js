@@ -582,10 +582,12 @@
       [118, 28],
     ][i];
     let art = floor(213);
-    if (i === 2)
-      art +=
-        leg(h, [93, 155], [69, 196], false) +
-        line([69, 196], [81, 209], 7, ink);
+    const backKnee = i === 2 ? [93, 155] : knee;
+    const backAnkle = i === 2 ? [69, 196] : a;
+    const backToe = i === 2 ? [81, 209] : [a[0] + 15, a[1] + 5];
+    art +=
+      leg(h, backKnee, backAnkle, false) +
+      line(backAnkle, backToe, 7, ink);
     art +=
       leg(h, knee, a) +
       torso(h, s, hp, i === 0 ? 68 : 0) +
