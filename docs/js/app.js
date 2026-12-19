@@ -22,7 +22,6 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
 
   const state = {
     sourceName: null,
-    compactData: null,
     index: null,
     kb: null,
     scopeMode: "logs", // "logs" | "templates"
@@ -194,17 +193,23 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
     if (fromUserClick) scrollToSectionTop(tabName);
   }
 
-  function loadDataset(sourceName, compactData, persistLocal = true) {
+  function loadDataset(sourceName, compactData) {
+    // All potentially invalid input is parsed, indexed and evaluated before switching reports.
+    const index = prepareIndex(compactData);
+    const firstTp = (index.templatePresets || [])[0];
+    const useTemplate = !index.sessions.some(s => s.workingSets > 0) && firstTp;
+    const options = useTemplate ? {
+      mode: "templates", templateRoutineIds: firstTp.ids, daysPerWeek: firstTp.defaultDays,
+    } : {};
+    const scoped = analyzeScope(index, options);
+    if (!index.sessions.length && !firstTp) throw new Error("Brak sesji lub szablonów do analizy.");
     setBanner(null);
-    state.sourceName = sourceName;
-    state.compactData = compactData;
-    state.index = prepareIndex(compactData);
-    state.scopeMode = "logs";
+    Object.assign(state, { index, sourceName, scoped });
+    state.scopeMode = useTemplate ? "templates" : "logs";
     state.activePresetId = "ALL";
     state.selectedRoutines = null;
     state.showDeletedTemplates = false;
 
-    const firstTp = (state.index.templatePresets || [])[0];
     state.activeTplPresetId = firstTp ? firstTp.id : "CUSTOM";
     state.selectedTemplateIds = new Set(firstTp ? firstTp.ids : []);
     state.tplDaysPerWeek = firstTp ? firstTp.defaultDays : Math.max(2, Math.min(6, state.selectedTemplateIds.size || 2));
@@ -222,21 +227,31 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
     state.mobileDatesOpen = false;
     state.llmMarkdown = "";
     $("aiPreviewBox").value = "";
-
+    $("closeFileBtn").classList.remove("hidden");
     $("sourceBadge").textContent = sourceName;
-    $("emptyStateView").classList.add("hidden");
+    $("sourceBadge").title = sourceName;
+    $("fileInput").value = "";
+    $("exSearch").value = $("sessSearch").value = "";
+    $("dateFromInput").value = $("dateToInput").value = "";
+    $("exStatusFilter").value = "ALL";
+    $("exportScopedOnly").checked = true;
+    $("routinesDrawer").classList.add("hidden");
+    $("tplDrawer").classList.add("hidden");
+    $("chartTooltip").replaceChildren();
+    // Discard any hidden views of the previous backup immediately.
+    for (const id of ["sessionsListWrap", "sessionPager", "exDetailBody", "exListWrap",
+        "cmpChipsA", "cmpChipsB", "compareExercisesWrap", "compareVolumeWrap",
+        "compareSummaryGrid", "patternAuditWrap", "monthlyTableWrap", "planChangesWrap",
+        "systemVerdictBody", "edgeFlagsWrap", "kpiGrid", "monthlyChartWrap", "volumeWrap",
+        "tplRotationInfo", "routinesDrawer", "tplPresetChips",
+        "exCountPill", "sessCountPill", "detectedSysBadge", "flagFilterPills", "planDeltaSub",
+        "tplDrawer", "presetChips"]) $(id)?.replaceChildren();
     updateManualDateToggle();
 
     initCompareDefaults();
     renderFilterBar();
-    recomputeScopeAndRender();
-    activateTab(getCurrentTab() === "data" ? "overview" : getCurrentTab());
-
-    if (persistLocal) {
-      Storage.saveLocalCache(sourceName, compactData)
-        .then(() => updateCacheInfo())
-        .catch(() => {});
-    }
+    recomputeScopeAndRender({options, scoped});
+    activateTab("overview", true);
   }
 
   function getCurrentTab() {
@@ -1561,24 +1576,43 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
     URL.revokeObjectURL(url);
   }
 
+  let pendingRead;
+  let queuedFile;
+  let ready = false;
   async function handleFile(file) {
     if (!file) return;
+    if (!ready) {
+      queuedFile = file;
+      $("importStatus").textContent = "Plik czeka na załadowanie reguł analizy.";
+      return;
+    }
+    pendingRead?.abort();
+    const controller = new AbortController();
+    pendingRead = controller;
     setBanner(null);
-    showToast(`Parsuję ${file.name}...`);
+    $("importStatus").textContent = "Odczytuję plik w przeglądarce…";
     try {
-      const { name, data } = await Parser.parseFile(file);
-      loadDataset(name, data, true);
-      showToast(`Wczytano: ${name}`);
+      const { name, data } = await Parser.parseFile(file, { signal: controller.signal });
+      if (controller.signal.aborted) return;
+      loadDataset(name, data);
     } catch (err) {
-      setBanner(`Błąd odczytu pliku: ${err.message}`);
+      if (controller.signal.aborted) return;
+      setBanner(`Błąd odczytu pliku: ${err.message}${state.index?" Poprzedni raport pozostaje otwarty.":""}`);
+      $("alertBanner").scrollIntoView({block:"center"});
+    } finally {
+      if (pendingRead === controller) {
+        $("importStatus").textContent = "";
+        pendingRead = null;
+      }
     }
   }
 
-  async function updateCacheInfo() {
-    const cached = await Storage.loadLocalCache();
-    $("cacheInfoText").textContent = cached
-      ? `Zapisano lokalnie: ${cached.sourceName} (${cached.savedAt.slice(0, 16).replace("T", " ")})`
-      : "Brak zapisanego pliku w IndexedDB.";
+  function closeFile() {
+    pendingRead?.abort();
+    pendingRead = queuedFile = null;
+    // Discard the whole in-memory view, including generated notes and hidden tables.
+    document.body.replaceChildren();
+    location.reload();
   }
 
   function bindEvents() {
@@ -1604,7 +1638,7 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
     $("themeToggleBtn").addEventListener("click", () => {
       const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
       document.documentElement.setAttribute("data-theme", next);
-      localStorage.setItem("strive_theme", next);
+
       updateThemeLabel(next);
     });
 
@@ -1617,12 +1651,8 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
       e.target.value = "";
     });
 
-    $("shutdownBtn").addEventListener("click", async () => {
-      try {
-        await fetch("./api/shutdown", { method: "POST" });
-      } catch (_) {}
-      document.body.innerHTML = `<div style="padding:48px;text-align:center;font-family:sans-serif;color:var(--text);background:var(--bg);min-height:100vh;"><h2>Lokalny serwer testowy został zamknięty</h2><p style="color:var(--muted);">Możesz zamknąć tę kartę przeglądarki.</p></div>`;
-    });
+    $("closeFileBtn").addEventListener("click", closeFile);
+    $("retryConfig").addEventListener("click", loadConfig);
 
     $("scopeModeTabs").querySelectorAll(".mode-tab").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -1771,24 +1801,6 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
       downloadFile("systems_kb.json", JSON.stringify(state.kb, null, 2), "application/json;charset=utf-8");
     });
 
-    $("clearCacheBtn").addEventListener("click", async () => {
-      await Storage.clearLocalCache();
-      await updateCacheInfo();
-      showToast("Wyczyszczono pamięć przeglądarki.");
-    });
-
-    $("localBackupSelect").addEventListener("change", async (e) => {
-      const path = e.target.value;
-      if (!path) return;
-      try {
-        const res = await Storage.loadFromLocalServer(path);
-        loadDataset(res.name, Parser.compactStriveData(res.data), true);
-        showToast(`Wczytano z OneDrive: ${res.name}`);
-      } catch (err) {
-        setBanner(err.message);
-      }
-    });
-
     // Global drag & drop
     let dragDepth = 0;
     window.addEventListener("dragenter", (e) => {
@@ -1821,37 +1833,36 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
     });
   }
 
-  async function boot() {
-    const savedTheme = localStorage.getItem("strive_theme") || "dark";
-    document.documentElement.setAttribute("data-theme", savedTheme);
-    updateThemeLabel(savedTheme);
+  async function loadConfig() {
+    $("retryConfig").classList.add("hidden");
+    setBanner(null);
+    try {
+      const configs = await Storage.loadAllEngineConfigs();
+      setEngineConfig(configs);
+      state.kb = configs.kb;
+      renderKbViewer();
+      ready = true;
+      $("welcomeUploadBtn").disabled = $("pickFileBtn").disabled = false;
+      if (queuedFile) {
+        handleFile(queuedFile);
+        queuedFile = null;
+      }
+    } catch (err) {
+      setBanner(err.message);
+      $("retryConfig").classList.remove("hidden");
+    }
+  }
 
+  function boot() {
+    updateThemeLabel(document.documentElement.dataset.theme);
     bindEvents();
-    const configs = await Storage.loadAllEngineConfigs();
-    setEngineConfig(configs);
-    state.kb = configs.kb;
-    renderKbViewer();
-    await updateCacheInfo();
-
-    const serverInfo = await Storage.tryFetchLocalServerBackups();
-    if (serverInfo && Array.isArray(serverInfo.backups) && serverInfo.backups.length) {
-      $("shutdownBtn").classList.remove("hidden");
-      const sel = $("localBackupSelect");
-      sel.innerHTML = serverInfo.backups.map((b) =>
-        `<option value="${esc(b.path)}">${esc(b.name)} (${esc(b.mtime_str)})</option>`
-      ).join("");
-      sel.classList.remove("hidden");
-      try {
-        const res = await Storage.loadFromLocalServer(serverInfo.backups[0].path);
-        loadDataset(res.name, Parser.compactStriveData(res.data), true);
-        return;
-      } catch (_) {}
-    }
-
-    const cached = await Storage.loadLocalCache();
-    if (cached && cached.data) {
-      loadDataset(cached.sourceName, cached.data, false);
-    }
+    $("welcomeUploadBtn").disabled = $("pickFileBtn").disabled = true;
+    activateTab("overview");
+    Storage.clearLegacyCache().then(ok => $("legacyWarning")?.classList.toggle("hidden", ok));
+    loadConfig();
+    window.addEventListener("pageshow", e => {
+      if (e.persisted && (state.index || pendingRead || queuedFile)) closeFile();
+    });
   }
 
   document.addEventListener("DOMContentLoaded", boot);

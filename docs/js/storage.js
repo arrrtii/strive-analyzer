@@ -1,131 +1,54 @@
 (function (global) {
   "use strict";
 
-  const IDB_NAME = "StriveAnalyzerDB";
-  const IDB_STORE = "backups";
-  const IDB_KEY = "latest";
-
-  function openIdb() {
-    return new Promise((resolve, reject) => {
-      if (!global.indexedDB) {
-        reject(new Error("Przeglądarka nie obsługuje IndexedDB."));
-        return;
+  // The old release kept the latest workout here. Delete only this app's
+  // database, without opening it or reading any saved content.
+  function clearLegacyCache() {
+    return new Promise(resolve => {
+      try {
+        const req = global.indexedDB.deleteDatabase("StriveAnalyzerDB");
+        req.onsuccess = () => resolve(true);
+        req.onblocked = req.onerror = () => resolve(false);
+      } catch {
+        // Browsers can deny storage entirely, including access to the getter.
+        resolve(false);
       }
-      const req = indexedDB.open(IDB_NAME, 1);
-      req.onupgradeneeded = () => {
-        const db = req.result;
-        if (!db.objectStoreNames.contains(IDB_STORE)) {
-          db.createObjectStore(IDB_STORE, { keyPath: "key" });
-        }
-      };
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
     });
   }
 
-  async function saveLocalCache(sourceName, data) {
-    const db = await openIdb();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(IDB_STORE, "readwrite");
-      tx.objectStore(IDB_STORE).put({
-        key: IDB_KEY,
-        sourceName,
-        savedAt: new Date().toISOString(),
-        data,
-      });
-      tx.oncomplete = () => resolve(true);
-      tx.onerror = () => reject(tx.error);
-    });
-  }
-
-  async function loadLocalCache() {
+  async function loadAsset(name, validate) {
     try {
-      const db = await openIdb();
-      return await new Promise((resolve, reject) => {
-        const tx = db.transaction(IDB_STORE, "readonly");
-        const req = tx.objectStore(IDB_STORE).get(IDB_KEY);
-        req.onsuccess = () => resolve(req.result || null);
-        req.onerror = () => reject(req.error);
-      });
-    } catch (_) {
-      return null;
+      const response = await fetch("./data/" + name, { cache: "no-cache", mode: "same-origin", redirect: "error" });
+      if (response.ok) {
+        const data = await response.json();
+        if (validate(data)) return data;
+      }
+    } catch {
+      // Do not continue an audit with a partially loaded configuration.
     }
+    throw new Error(`Nie można wczytać konfiguracji ${name}. Sprawdź połączenie i spróbuj ponownie.`);
   }
 
-  async function clearLocalCache() {
-    const db = await openIdb();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(IDB_STORE, "readwrite");
-      tx.objectStore(IDB_STORE).delete(IDB_KEY);
-      tx.oncomplete = () => resolve(true);
-      tx.onerror = () => reject(tx.error);
-    });
-  }
-
-  async function tryFetchLocalServerBackups() {
-    try {
-      const host = (global.location && global.location.hostname) || "";
-      if (!host || host.endsWith(".github.io")) return null;
-      const resp = await fetch("./api/backups", { cache: "no-store" });
-      if (!resp.ok) return null;
-      const ct = resp.headers.get("content-type") || "";
-      if (!ct.includes("application/json")) return null;
-      return await resp.json();
-    } catch (_) {
-      return null;
-    }
-  }
-
-  async function loadFromLocalServer(path) {
-    const url = path ? `./api/raw?path=${encodeURIComponent(path)}` : "./api/raw";
-    const resp = await fetch(url, { cache: "no-store" });
-    const data = await resp.json();
-    if (!resp.ok || data.error) {
-      throw new Error(data.error || "Błąd wczytywania pliku z lokalnego serwera.");
-    }
-    return data;
-  }
-
-  async function fetchJsonAsset(path) {
-    try {
-      const resp = await fetch(path, { cache: "no-store" });
-      if (!resp.ok) return null;
-      return await resp.json();
-    } catch (_) {
-      return null;
-    }
-  }
-
-  async function loadSystemsKnowledgeBase() {
-    return fetchJsonAsset("./data/systems_kb.json");
-  }
-
-  async function loadEngineTaxonomy() {
-    return fetchJsonAsset("./data/engine_taxonomy.json");
-  }
-
-  async function loadRulesMatrix() {
-    return fetchJsonAsset("./data/rules_matrix.json");
+  function validList(rows, key) {
+    return Array.isArray(rows) && rows.length > 0 && rows.every(row => row?.[key]) &&
+      new Set(rows.map(row => row[key])).size === rows.length;
   }
 
   async function loadAllEngineConfigs() {
     const [taxonomy, kb, rulesMatrix] = await Promise.all([
-      loadEngineTaxonomy(),
-      loadSystemsKnowledgeBase(),
-      loadRulesMatrix(),
+      loadAsset("engine_taxonomy.json", data => {
+        const t = data.biomechanical_taxonomy;
+        return data.engine_constants && validList(t.muscle_groups, "muscle_id") &&
+          validList(t.movement_patterns, "pattern_id") && validList(t.exercise_categories_matrix, "category_id");
+      }),
+      loadAsset("systems_kb.json", data => validList(data.systems, "system_id")),
+      loadAsset("rules_matrix.json", data => validList(data.rules, "rule_id") &&
+        data.total_rules_count === data.rules.length && data.rules.every(({ conditions }) =>
+          ["ALL", "ANY", "NOT_ALL"].includes(conditions?.logic) &&
+          Array.isArray(conditions.clauses) && conditions.clauses.length > 0)),
     ]);
     return { taxonomy, kb, rulesMatrix };
   }
 
-  global.StriveStorage = {
-    saveLocalCache,
-    loadLocalCache,
-    clearLocalCache,
-    tryFetchLocalServerBackups,
-    loadFromLocalServer,
-    loadSystemsKnowledgeBase,
-    loadEngineTaxonomy,
-    loadRulesMatrix,
-    loadAllEngineConfigs,
-  };
+  global.StriveStorage = { clearLegacyCache, loadAllEngineConfigs };
 })(window);

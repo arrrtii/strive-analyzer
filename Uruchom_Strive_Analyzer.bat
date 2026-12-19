@@ -1,14 +1,12 @@
 @echo off
 chcp 65001 >nul
-cd /d "%~dp0"
-
 where python >nul 2>nul
-if %errorlevel%==0 (
-    python "%~dp0app.py"
+if not errorlevel 1 (
+    python -I -B "%~dp0app.py"
 ) else (
     where py >nul 2>nul
-    if %errorlevel%==0 (
-        py -3 "%~dp0app.py"
+    if not errorlevel 1 (
+        py -3 -I -B "%~dp0app.py"
     ) else (
         echo Nie znaleziono Pythona w systemie PATH. Zainstaluj Python 3 i sprobuj ponownie.
         pause
@@ -16,7 +14,7 @@ if %errorlevel%==0 (
     )
 )
 
-if %errorlevel% neq 0 (
+if errorlevel 1 (
     echo.
     echo Aplikacja zakonczyla prace z bledem.
     pause

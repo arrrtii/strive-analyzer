@@ -8,3 +8,7 @@ Dane z aplikacji do sledzenia treningow/
 __pycache__/
 .DS_Store
 Thumbs.db
+node_modules/
+test-results/
+*.sqlite
+*.sqlite3
