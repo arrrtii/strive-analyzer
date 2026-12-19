@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="pl" data-theme="dark">
+<html lang="pl" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Dziennik Treningowy — Analiza Strive</title>
   <link rel="stylesheet" href="./styles.css" />
 </head>
-<body>
+<body class="no-file">
   <div id="dropOverlay" class="drop-overlay hidden">
     <div class="drop-box">
       <div class="drop-title">Upuść plik ze Strive (.db lub .json)</div>
@@ -19,11 +19,11 @@
     <div class="topbar-inner">
       <div class="brand-wrap">
         <div class="brand-logo" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/></svg>
+          <svg viewBox="0 0 36 30" fill="currentColor" width="32" height="28"><path d="M1 26 12 4h7L8 26zm10 0L22 4h7L18 26zm10 0 8-16 4 7-5 9z"/></svg>
         </div>
         <div class="brand-meta">
-          <span class="app-title">Strive Analyzer</span>
-          <span id="sourceBadge" class="source-pill">Brak pliku</span>
+          <span class="app-title">Strive <span>Analyzer</span></span>
+          <span id="sourceBadge" class="source-pill">Kopia Strive</span>
         </div>
       </div>
 
@@ -48,7 +48,7 @@
     <nav class="desktop-nav" aria-label="Główna nawigacja">
       <button type="button" class="nav-tab active" data-tab="overview" title="Wykryty system, balans strukturalny, wzorce ruchowe, flagi i objętość">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
-        <span>Audyt planu</span>
+        <span>Raport</span>
         <span id="navAlertBadge" class="nav-badge hidden" title="Liczba wykrytych alertów i uwag">0</span>
       </button>
       <button type="button" class="nav-tab" data-tab="exercises" title="Progres siły (e1RM), trendy 4/8 tyg., stagnacja i pełna historia serii">
@@ -65,7 +65,7 @@
       </button>
       <button type="button" class="nav-tab" data-tab="data" title="Eksport strive_llm.md pod AI, baza wiedzy 8 systemów oraz pamięć lokalna">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-        <span>Eksport AI i baza</span>
+        <span>Eksport i baza</span>
       </button>
     </nav>
   </header>
@@ -75,20 +75,25 @@
     <div class="filter-bar-inner">
       <div class="mode-switch-row">
         <div class="mode-switch-wrap">
-          <div class="mode-tabs" id="scopeModeTabs" role="tablist" aria-label="Tryb źródła analizy">
-            <button type="button" class="mode-tab active" data-mode="logs" role="tab" aria-selected="true" title="Analizuj wykonane treningi zapisane w historii">
+          <div class="mode-tabs" id="scopeModeTabs" role="group" aria-label="Tryb źródła analizy">
+            <button type="button" class="mode-tab active" data-mode="logs" aria-pressed="true" title="Analizuj wykonane treningi zapisane w historii">
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
-              <span class="mode-tab-main">Przebyte treningi</span>
+              <span class="mode-tab-main">Treningi</span>
             </button>
-            <button type="button" class="mode-tab" data-mode="templates" role="tab" aria-selected="false" title="Sprawdź architekturę zapisanych szablonów (routines) na sucho">
+            <button type="button" class="mode-tab" data-mode="templates" aria-pressed="false" title="Sprawdź architekturę szablonów przed treningiem">
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-              <span class="mode-tab-main">Szablony planów</span>
+              <span class="mode-tab-main">Szablony</span>
             </button>
           </div>
         </div>
-        <div id="activeScopeLabel" class="scope-summary-pill"></div>
+        <button type="button" class="btn btn-ghost" id="filtersBtn" aria-controls="filtersBody" aria-expanded="false">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h5m5 0h8M3 17h9m5 0h4"/><circle cx="10.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg>
+          Filtry
+        </button>
+        <div id="activeScopeLabel" role="status" class="scope-summary-pill"></div>
       </div>
 
+      <div id="filtersBody" class="hidden">
       <div id="logsFilterControls" class="filter-controls-card">
         <div class="filter-row-block">
           <span class="filter-group-label">Plan</span>
@@ -134,13 +139,14 @@
             </div>
             <label class="r-check r-check-inline">
               <input id="showDeletedTemplatesChk" type="checkbox" />
-              <span>Arch.</span>
+              <span>Archiwalne</span>
             </label>
           </div>
           <button id="toggleTplDrawer" type="button" class="btn btn-drawer" aria-expanded="false">Szablony ▾</button>
         </div>
         <div id="tplRotationInfo" class="rotation-info-bar"></div>
         <div id="tplDrawer" class="routines-drawer hidden"></div>
+      </div>
       </div>
     </div>
   </section>
@@ -149,25 +155,31 @@
   <main id="mainContent" class="main-wrap">
     <div id="alertBanner" class="banner hidden"></div>
 
-    <!-- EMPTY WELCOME STATE -->
     <section id="emptyStateView" class="empty-welcome">
-      <div class="panel welcome-card">
-        <div id="emptyStateContext" class="pill-neutral hidden" style="margin-bottom:10px;"></div>
-        <h1>Analizator treningów Strive</h1>
-        <p class="muted-lg">
-          Wgraj plik <code>.db</code> lub <code>.json</code> ze Strive, żeby sprawdzić bilans planu, objętość na partie, progres siłowy i porównanie bloków. Wszystko liczy się lokalnie w przeglądarce.
-        </p>
-        <div class="welcome-actions">
-          <button id="welcomeUploadBtn" type="button" class="btn btn-primary btn-lg">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-            <span>Wybierz plik .db lub .json</span>
-          </button>
-          <button id="welcomeKbBtn" type="button" class="btn btn-ghost btn-lg">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-            <span>Przeglądaj bazę systemów</span>
-          </button>
+      <div class="welcome-card">
+        <div class="welcome-copy">
+          <div class="eyebrow">Analiza treningu siłowego</div>
+          <h1>Twój trening.<br><em>Pod lupą.</em></h1>
+          <p>Sprawdź, jak zmienia się Twoja siła i które partie pracują najczęściej. Zobacz, co warto zmienić w planie.</p>
+          <div class="welcome-actions">
+            <button type="button" class="btn btn-primary btn-lg" id="welcomeUploadBtn">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 15v5h16v-5M12 16V4M6 10l6-6 6 6"/></svg>
+              Otwórz kopię Strive
+            </button>
+            <span class="muted">lub upuść plik .db tutaj</span>
+          </div>
+          <div class="privacy"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+            <span>Plik pozostaje w tej karcie. Aplikacja nie wysyła ani nie zapisuje Twoich treningów.</span>
+          </div>
         </div>
+        <img src="./plates.svg" alt="" width="370" height="345" />
       </div>
+      <div class="welcome-guides">
+        <article><span class="eyebrow">01 / Treningi</span><h2>Jak idą postępy?</h2><p>Porównaj serie, sprawdź trendy z 4 i 8 tygodni i przejdź od wskazówki do konkretnych sesji.</p></article>
+        <article><span class="eyebrow">02 / Szablony</span><h2>Czy plan pasuje do tygodnia?</h2><p>Wybierz rutyny i liczbę dni. Sprawdź symulację rotacji, obciążenie i czas treningu.</p></article>
+        <article><span class="eyebrow">03 / Baza wiedzy</span><h2>Jak działają systemy?</h2><button id="welcomeKbBtn" class="text-btn" type="button">Poznaj 8 systemów treningowych →</button></article>
+      </div>
+      <details class="file-help"><summary>Skąd wziąć plik?</summary>Utwórz kopię zapasową w Strive i wybierz ją z urządzenia lub z folderu zsynchronizowanego z OneDrive. Obsługujemy plik SQLite (.db) i wcześniejszy eksport tabel (.json).</details>
     </section>
 
     <!-- TAB: OVERVIEW -->
@@ -251,16 +263,16 @@
         <button type="button" class="btn btn-ghost btn-sm js-scroll-filters-btn">Filtry ↑</button>
       </div>
       <div class="toolbar panel">
-        <input id="exSearch" class="input" type="search" placeholder="Szukaj ćwiczenia (np. Incline, Pull up, RDL)..." />
+        <input aria-label="Szukaj ćwiczenia" id="exSearch" class="input" type="search" autocomplete="off" placeholder="Szukaj ćwiczenia (np. Incline, Pull up, RDL)..." />
         <div class="toolbar-row">
-          <select id="exStatusFilter" class="select">
+          <select aria-label="Status ćwiczenia" id="exStatusFilter" class="select">
             <option value="ALL">Wszystkie statusy</option>
             <option value="PROGRES">Progres</option>
             <option value="STAGNACJA">Stagnacja</option>
             <option value="REGRES">Regres</option>
             <option value="MAŁO DANYCH">Mało danych</option>
           </select>
-          <span id="exCountPill" class="pill-neutral">0</span>
+          <button class="btn btn-ghost" type="button" id="clearSearch">Wyczyść</button><span id="exCountPill" role="status" class="pill-neutral">0</span>
         </div>
       </div>
 
@@ -334,14 +346,16 @@
         <button type="button" class="btn btn-ghost btn-sm js-scroll-filters-btn">Filtry ↑</button>
       </div>
       <div class="toolbar panel">
-        <input id="sessSearch" class="input" type="search" placeholder="Szukaj sesji, ćwiczenia lub notatki..." />
-        <span id="sessCountPill" class="pill-neutral">0 sesji</span>
+        <input aria-label="Szukaj w dzienniku" id="sessSearch" class="input" type="search" autocomplete="off" placeholder="Szukaj sesji, ćwiczenia lub notatki..." />
+        <span role="status" id="sessCountPill" class="pill-neutral">0 sesji</span>
       </div>
       <div id="sessionsListWrap" class="sessions-stack"></div>
+      <div id="sessionPager" class="btn-group"></div>
     </section>
 
     <!-- TAB: KNOWLEDGE BASE & AI EXPORT -->
     <section id="tab-data" class="tab-view hidden">
+      <button id="backHome" type="button" class="btn btn-ghost">← Wróć do importu</button>
       <div class="grid-2">
         <div class="panel">
           <div class="panel-head">
@@ -394,7 +408,7 @@
         <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
         <span id="mNavAlertDot" class="m-nav-dot hidden"></span>
       </span>
-      <span class="m-nav-label">Audyt</span>
+      <span class="m-nav-label">Raport</span>
     </button>
     <button type="button" class="m-nav-btn" data-tab="exercises">
       <span class="m-nav-icon">
@@ -418,12 +432,12 @@
       <span class="m-nav-icon">
         <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
       </span>
-      <span class="m-nav-label">AI / Baza</span>
+      <span class="m-nav-label">Eksport</span>
     </button>
   </nav>
 
   <div id="chartTooltip" class="tooltip hidden"></div>
-  <div id="toast" class="toast hidden"></div>
+  <div id="toast" role="status" class="toast hidden"></div>
 
   <script src="./js/parser.js"></script>
   <script src="./js/analytics.js"></script>
