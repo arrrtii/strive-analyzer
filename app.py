@@ -19,7 +19,8 @@ ASSETS = {
     **{f"js/{name}.js": "application/javascript" for name in (
         "app", "analytics", "parser", "import-worker", "recommendations", "storage",
         "balance", "library", "movement", "technique",
-        "atlas-upper", "atlas-arms", "atlas-legs", "atlas-core",
+        "atlas-upper", "atlas-arms", "atlas-legs", "atlas-core", "atlas-extra",
+        "muscles", "animator",
     )},
     **{f"data/{name}.json": "application/json" for name in (
         "engine_taxonomy", "rules_matrix", "systems_kb"
