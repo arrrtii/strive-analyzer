@@ -3,6 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const {
+  categories,
   catalog,
   muscles,
   equipment,
@@ -15,25 +16,30 @@ const taxonomy =
   require("../docs/data/engine_taxonomy.json").biomechanical_taxonomy;
 const lookup = (id) => catalog.find((ex) => ex.id === id);
 
-test("each muscle in the analyzer has multiple options in the planner", () => {
+test("each muscle, category and equipment in the planner has multiple exercises", () => {
   const ids = taxonomy.muscle_groups.map((m) => m.muscle_id);
   assert.deepEqual(Object.keys(muscles).sort(), ids.sort());
   for (const id of ids) assert.ok(search("", id).length >= 2, id);
   for (const gear of Object.keys(equipment))
     assert.ok(search("", "", gear).length, gear);
+  assert.equal(Object.keys(categories).length, 6);
+  for (const cat of Object.keys(categories))
+    assert.ok(search("", "", "", cat).length >= 10, cat);
 });
 
-test("unique article links and registered tags for every exercise", () => {
+test("unique article links, categories and registered tags for every exercise", () => {
+  assert.equal(catalog.length, 100);
   assert.equal(new Set(catalog.map((ex) => ex.id)).size, catalog.length);
   for (const ex of catalog) {
     assert.match(ex.url, /^https:\/\/www\.strengthlog\.com\/[a-z0-9-]+\/$/);
     assert.ok(ex.name && ex.en && equipment[ex.gear]);
+    assert.ok(categories[ex.category] && ex.categoryName === categories[ex.category], ex.id);
     assert.ok(ex.tags.length && ex.tags.every((tag) => muscles[tag]));
     assert.ok(["s", "powt."].includes(ex.unit));
   }
 });
 
-test("filters intersect and search accepts Polish without accents and English synonyms", () => {
+test("filters intersect across query, muscle, equipment and category", () => {
   assert.deepEqual(search("KLATKA lawce", "chest", "bar"), [
     lookup("bench-press"),
   ]);
@@ -41,12 +47,19 @@ test("filters intersect and search accepts Polish without accents and English sy
     lookup("dumbbell-romanian-deadlift"),
   ]);
   assert.deepEqual(search("overhead press"), [lookup("overhead-press")]);
+  assert.deepEqual(search("pallof", "", "cable", "core"), [
+    lookup("pallof-press"),
+  ]);
+  assert.deepEqual(search("wyciskanie", "", "bar", "arms"), [
+    lookup("barbell-lying-triceps-extension"),
+    lookup("close-grip-bench-press"),
+  ]);
   assert.deepEqual(search("pull-up", "calves"), []);
   assert.deepEqual(search("<script>"), []);
 });
 
-test("each exercise has one distinct guide, preserving the original shortcuts", () => {
-  assert.equal(catalog.length, 67);
+test("each of the 100 exercises maps to one distinct technique guide", () => {
+  assert.equal(catalog.length, 100);
   assert.equal(new Set(catalog.map((x) => x.technique)).size, catalog.length);
   for (const ex of catalog.slice(8)) assert.equal(ex.technique, ex.id);
   const mapping = Object.fromEntries(

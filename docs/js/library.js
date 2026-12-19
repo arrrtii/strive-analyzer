@@ -1,7 +1,15 @@
-// Static exercise index. The ID is the corresponding article slug in StrengthLog's
-// exercise directory. A focus label helps people filter, it is not a set credit.
+// Static exercise index (100 exercises). Each ID is the corresponding article slug
+// in StrengthLog's exercise directory. Categories and muscle tags aid browsing.
 (function () {
   "use strict";
+  const categories = {
+    chest: "Klatka piersiowa",
+    back: "Plecy",
+    shoulders: "Barki",
+    arms: "Ramiona",
+    legs: "Nogi i pośladki",
+    core: "Brzuch i grzbiet",
+  };
   const muscles = {
     chest: "Klatka piersiowa",
     lats_upper_back: "Plecy",
@@ -29,6 +37,24 @@
     pull: "Drążek",
     bench: "Ławka",
   };
+  const categoryByTag = {
+    chest: "chest",
+    lats_upper_back: "back",
+    traps_upper: "back",
+    front_delts: "shoulders",
+    side_delts: "shoulders",
+    rear_delts: "shoulders",
+    biceps: "arms",
+    triceps: "arms",
+    forearms: "arms",
+    quads: "legs",
+    hamstrings: "legs",
+    glutes: "legs",
+    calves: "legs",
+    abs_core: "core",
+    erector_spinae: "core",
+  };
+
   const catalog = [
     [
       "bench-press",
@@ -103,6 +129,46 @@
       "incline dumbbell press",
     ],
     [
+      "incline-bench-press",
+      "Wyciskanie sztangi na skosie dodatnim",
+      "bar",
+      "chest",
+      null,
+      "barbell incline bench press",
+    ],
+    [
+      "decline-bench-press",
+      "Wyciskanie sztangi na skosie ujemnym",
+      "bar",
+      "chest",
+      null,
+      "barbell decline bench press",
+    ],
+    [
+      "bar-dip",
+      "Pompki na poręczach",
+      "bw",
+      "chest triceps",
+      null,
+      "dips chest dip dipy",
+    ],
+    [
+      "standing-cable-chest-fly",
+      "Rozpiętki na bramie wyciągu stojąc",
+      "cable",
+      "chest",
+      null,
+      "cable fly cable crossover brama",
+    ],
+    [
+      "incline-push-up",
+      "Pompka na podwyższeniu",
+      "bench",
+      "chest",
+      null,
+      "elevated push up pompki na lawce",
+    ],
+    [
       "machine-chest-fly",
       "Rozpiętki na maszynie",
       "machine",
@@ -118,6 +184,54 @@
       "chest",
     ],
     ["resistance-band-chest-fly", "Rozpiętki z gumą", "band", "chest"],
+    [
+      "chin-up",
+      "Podciąganie podchwytem",
+      "pull",
+      "lats_upper_back biceps",
+      null,
+      "chinup underhand pull up",
+    ],
+    [
+      "pendlay-row",
+      "Wiosłowanie Pendlay ze sztangą",
+      "bar",
+      "lats_upper_back",
+      null,
+      "barbell pendlay row",
+    ],
+    [
+      "t-bar-row",
+      "Wiosłowanie półsztangą (T-bar)",
+      "bar",
+      "lats_upper_back",
+      null,
+      "landmine row t bar row",
+    ],
+    [
+      "straight-arm-lat-pulldown",
+      "Ściąganie drążka na prostych ramionach",
+      "cable",
+      "lats_upper_back",
+      null,
+      "straight arm pulldown narciarz",
+    ],
+    [
+      "lat-pulldown-with-supinated-grip",
+      "Ściąganie drążka wyciągu podchwytem",
+      "cable",
+      "lats_upper_back biceps",
+      null,
+      "underhand lat pulldown",
+    ],
+    [
+      "seal-row",
+      "Wiosłowanie leżąc na ławce (Seal Row)",
+      "bar",
+      "lats_upper_back",
+      null,
+      "prone bench row wioslowanie focze",
+    ],
     [
       "cable-close-grip-seated-row",
       "Wiosłowanie na wyciągu siedząc wąsko",
@@ -140,6 +254,30 @@
       "lats_upper_back",
     ],
     ["inverted-row", "Podciąganie australijskie", "pull", "lats_upper_back"],
+    [
+      "arnold-press",
+      "Wyciskanie Arnolda z hantlami",
+      "db",
+      "front_delts side_delts",
+      null,
+      "arnoldki",
+    ],
+    [
+      "seated-dumbbell-shoulder-press",
+      "Wyciskanie hantli nad głowę siedząc",
+      "db",
+      "front_delts",
+      null,
+      "seated dumbbell press",
+    ],
+    [
+      "machine-shoulder-press",
+      "Wyciskanie na maszynie na barki",
+      "machine",
+      "front_delts",
+      null,
+      "shoulder press machine",
+    ],
     ["dumbbell-front-raise", "Unoszenie hantli w przód", "db", "front_delts"],
     [
       "cable-front-raise",
@@ -174,6 +312,14 @@
     ],
     ["face-pull", "Przyciąganie liny do twarzy", "cable", "rear_delts"],
     [
+      "reverse-cable-fly",
+      "Odwrotne rozpiętki na wyciągu",
+      "cable",
+      "rear_delts",
+      null,
+      "cable rear delt fly brama",
+    ],
+    [
       "reverse-dumbbell-flyes",
       "Odwrotne rozpiętki z hantlami",
       "db",
@@ -191,6 +337,38 @@
     ["barbell-curl", "Uginanie ramion ze sztangą", "bar", "biceps"],
     ["dumbbell-curl", "Uginanie ramion z hantlami", "db", "biceps"],
     ["hammer-curl", "Uginanie młotkowe z hantlami", "db", "biceps forearms"],
+    [
+      "barbell-preacher-curl",
+      "Uginanie ramion na modlitewniku ze sztangą",
+      "bar",
+      "biceps",
+      null,
+      "preacher curl modlitewnik",
+    ],
+    [
+      "incline-dumbbell-curl",
+      "Uginanie ramion z hantlami na ławce skośnej",
+      "db",
+      "biceps",
+      null,
+      "incline bicep curl",
+    ],
+    [
+      "cable-curl-with-bar",
+      "Uginanie ramion z drążkiem wyciągu dolnego",
+      "cable",
+      "biceps",
+      null,
+      "cable bicep curl cable curl",
+    ],
+    [
+      "concentration-curl",
+      "Uginanie ramienia w oparciu o udo",
+      "db",
+      "biceps",
+      null,
+      "dumbbell concentration curl uginanie koncentryczne",
+    ],
     ["resistance-band-curl", "Uginanie ramion z gumą", "band", "biceps"],
     ["machine-bicep-curl", "Uginanie ramion na maszynie", "machine", "biceps"],
     [
@@ -200,6 +378,14 @@
       "triceps",
       null,
       "triceps pushdown",
+    ],
+    [
+      "overhead-cable-triceps-extension",
+      "Prostowanie ramion nad głową na wyciągu",
+      "cable",
+      "triceps",
+      null,
+      "cable overhead triceps extension francuskie",
     ],
     [
       "dumbbell-standing-triceps-extension",
@@ -214,6 +400,14 @@
       "triceps",
       null,
       "skull crusher",
+    ],
+    [
+      "close-grip-bench-press",
+      "Wyciskanie sztangi wąskim chwytem",
+      "bar",
+      "triceps chest",
+      null,
+      "narrow grip bench press wyciskanie wasko",
     ],
     [
       "close-grip-push-up",
@@ -252,6 +446,14 @@
     ],
     ["front-squat", "Przysiad ze sztangą z przodu", "bar", "quads glutes"],
     ["goblet-squat", "Przysiad z hantlem przy klatce", "db", "quads glutes"],
+    [
+      "hack-squat-machine",
+      "Przysiad na maszynie Hack Squat",
+      "machine",
+      "quads glutes",
+      null,
+      "hack squat",
+    ],
     ["leg-press", "Wypychanie ciężaru na suwnicy", "machine", "quads glutes"],
     ["leg-extension", "Prostowanie nóg na maszynie", "machine", "quads"],
     [
@@ -259,6 +461,38 @@
       "Przysiad bułgarski bez obciążenia",
       "bench",
       "quads glutes",
+    ],
+    [
+      "dumbbell-lunge",
+      "Wykroki z hantlami",
+      "db",
+      "quads glutes",
+      null,
+      "dumbbell lunges wykrok",
+    ],
+    [
+      "sumo-deadlift",
+      "Martwy ciąg sumo",
+      "bar",
+      "glutes hamstrings quads",
+      null,
+      "barbell sumo deadlift",
+    ],
+    [
+      "good-morning",
+      "Dzień dobry ze sztangą",
+      "bar",
+      "hamstrings glutes erector_spinae",
+      null,
+      "barbell good morning sklony",
+    ],
+    [
+      "cable-pull-through",
+      "Wyprost bioder na wyciągu (Pull-Through)",
+      "cable",
+      "glutes hamstrings",
+      null,
+      "pull through",
     ],
     ["seated-leg-curl", "Uginanie nóg siedząc", "machine", "hamstrings"],
     ["lying-leg-curl", "Uginanie nóg leżąc", "machine", "hamstrings"],
@@ -278,6 +512,22 @@
     ],
     ["glute-bridge", "Most biodrowy na podłodze", "bw", "glutes"],
     ["hip-thrust-machine", "Unoszenie bioder na maszynie", "machine", "glutes"],
+    [
+      "hip-abduction-machine",
+      "Odwodzenie nóg na maszynie",
+      "machine",
+      "glutes",
+      null,
+      "seated hip abduction odwodzenie ud",
+    ],
+    [
+      "hip-adduction-machine",
+      "Przywodzenie nóg na maszynie",
+      "machine",
+      "quads glutes",
+      null,
+      "seated hip adduction przywodzenie ud przywodziciele",
+    ],
     ["step-up", "Wejście na podwyższenie", "bench", "glutes quads"],
     [
       "barbell-standing-calf-raise",
@@ -294,6 +544,31 @@
     ],
     ["plank", "Deska na przedramionach", "bw", "abs_core", null, "", "s"],
     ["side-plank", "Deska bokiem", "bw", "abs_core", null, "", "s"],
+    [
+      "hollow-hold",
+      "Sylwetka gimnastyczna (Hollow Hold)",
+      "bw",
+      "abs_core",
+      null,
+      "hollow body hold lodeczka",
+      "s",
+    ],
+    [
+      "kneeling-ab-wheel-roll-out",
+      "Kółko do brzucha z klęku (Ab Wheel)",
+      "bw",
+      "abs_core",
+      null,
+      "ab wheel rollout ab roller kolko",
+    ],
+    [
+      "pallof-press",
+      "Pallof press na wyciągu",
+      "cable",
+      "abs_core",
+      null,
+      "cable pallof press antyrotacja",
+    ],
     ["crunch", "Spięcia brzucha", "bw", "abs_core"],
     ["dead-bugs", "Martwy robak", "bw", "abs_core"],
     [
@@ -303,6 +578,22 @@
       "abs_core",
       null,
       "allahy",
+    ],
+    [
+      "hanging-leg-raise",
+      "Unoszenie nóg w zwisie na drążku",
+      "pull",
+      "abs_core",
+      null,
+      "hanging straight leg raise wznosy nog",
+    ],
+    [
+      "lying-leg-raise",
+      "Unoszenie nóg w leżeniu na plecach",
+      "bw",
+      "abs_core",
+      null,
+      "lying leg raises wznosy nog na macie",
     ],
     [
       "back-extension",
@@ -316,18 +607,25 @@
       "bw",
       "erector_spinae",
     ],
-  ].map(([id, name, gear, tags, technique, aliases = "", unit = "powt."]) => ({
-    id,
-    name,
-    gear,
-    tags: tags.split(" "),
-    technique: technique || id,
-    aliases,
-    unit,
-    en: id.replaceAll("-", " "),
-    url: "https://www.strengthlog.com/" + id + "/",
-  }));
+  ].map(([id, name, gear, tags, technique, aliases = "", unit = "powt."]) => {
+    const tagList = tags.split(" ");
+    const category = categoryByTag[tagList[0]] || "core";
+    return {
+      id,
+      name,
+      gear,
+      category,
+      categoryName: categories[category],
+      tags: tagList,
+      technique: technique || id,
+      aliases,
+      unit,
+      en: id.replaceAll("-", " "),
+      url: "https://www.strengthlog.com/" + id + "/",
+    };
+  });
 
+  const categoryOrder = Object.keys(categories);
   const days = [
     "Poniedziałek",
     "Wtorek",
@@ -346,16 +644,18 @@
       .replace(/[^a-z0-9]+/g, " ")
       .trim();
 
-  function search(query, muscle = "", gear = "") {
-    const words = normalize(query).split(" ");
+  function search(query = "", muscle = "", gear = "", category = "") {
+    const words = normalize(query).split(" ").filter(Boolean);
     return catalog.filter((ex) => {
       if (gear && ex.gear !== gear) return false;
       if (muscle && !ex.tags.includes(muscle)) return false;
+      if (category && ex.category !== category) return false;
       const text = normalize(
         [
           ex.name,
           ex.en,
           ex.aliases,
+          ex.categoryName,
           equipment[ex.gear],
           ...ex.tags.map((t) => muscles[t]),
         ].join(" "),
@@ -393,7 +693,7 @@
       lines.push("## " + days[i], "");
       for (const [j, { ex, sets, amount }] of rows.entries()) {
         lines.push(
-          `${j + 1}. [${ex.name}](${ex.url}) — ${sets} × ${amount} ${ex.unit}`,
+          `${j + 1}. [${ex.name}](${ex.url}) (${ex.categoryName}) — ${sets} × ${amount} ${ex.unit}`,
         );
       }
       lines.push("");
@@ -403,6 +703,7 @@
 
   if (typeof module !== "undefined" && module.exports) {
     module.exports = {
+      categories,
       muscles,
       equipment,
       catalog,
@@ -417,6 +718,7 @@
   let dialog;
   let plan = createWeek();
   let activeDay = 0;
+  let bodyPickerOpen = false;
   const get = (id) => dialog.querySelector("#lib" + id);
   const choices = (options) =>
     Object.entries(options)
@@ -441,14 +743,26 @@
       </div>
       <div class="lib-columns">
         <section class="lib-search" aria-labelledby="libCatalogTitle">
-          <div class="lib-heading"><h3 id="libCatalogTitle">Baza ćwiczeń</h3><span id="libCount" role="status"></span></div>
-          <input type="search" autocomplete="off" id="libQuery" aria-label="Szukaj ćwiczenia po polsku lub angielsku" placeholder="Szukaj po polsku lub angielsku…">
+          <div class="lib-heading">
+            <h3 id="libCatalogTitle">Baza ćwiczeń</h3>
+            <div class="lib-heading-right">
+              ${
+                window.StriveMuscles
+                  ? `<button type="button" id="libBodyToggle" class="lib-body-toggle" data-action="toggle-body" aria-pressed="false">Sylwetka mięśni</button>`
+                  : ""
+              }
+              <span id="libCount" role="status"></span>
+            </div>
+          </div>
+          <div id="libBodyPanel" class="lib-body-panel" hidden></div>
+          <input type="search" autocomplete="off" id="libQuery" aria-label="Szukaj ćwiczenia po polsku lub angielsku" placeholder="Szukaj po nazwie, kategorii lub partii…">
           <div class="lib-filters">
-            <select id="libMuscle" aria-label="Partia mięśniowa"><option value="">Wszystkie partie</option>${choices(muscles)}</select>
-            <select id="libEquipment" aria-label="Sprzęt główny"><option value="">Cały sprzęt</option>${choices(equipment)}</select>
+            <select id="libCategory" aria-label="Kategoria ćwiczeń"><option value="">Kategorie</option>${choices(categories)}</select>
+            <select id="libMuscle" aria-label="Partia mięśniowa"><option value="">Partie mięśni</option>${choices(muscles)}</select>
+            <select id="libEquipment" aria-label="Sprzęt główny"><option value="">Sprzęt</option>${choices(equipment)}</select>
           </div>
           <div id="libResults"></div>
-          <small>Tagi ułatwiają wybór ćwiczeń. Dziennik osobno klasyfikuje pracę mięśni. <a href="${source}" ${outside}>Źródło · StrengthLog ↗</a></small>
+          <small>Kategorie i tagi ułatwiają wybór ćwiczeń. Dziennik osobno klasyfikuje pracę mięśni. <a href="${source}" ${outside}>Źródło · StrengthLog ↗</a></small>
         </section>
         <section class="lib-editor" aria-labelledby="libDayTitle">
           <div class="lib-heading"><h3 id="libDayTitle"></h3><span id="libTotal"></span></div>
@@ -464,6 +778,26 @@
     document.body.append(dialog);
     dialog.addEventListener("click", onClick);
     dialog.addEventListener("input", onInput);
+    dialog.addEventListener("keydown", onKeydown);
+  }
+
+  function renderBodyPanel() {
+    const panel = get("BodyPanel");
+    const toggle = get("BodyToggle");
+    if (!panel || !window.StriveMuscles) return;
+    panel.hidden = !bodyPickerOpen;
+    if (toggle) toggle.setAttribute("aria-pressed", String(bodyPickerOpen));
+    if (!bodyPickerOpen) return;
+    const selected = get("Muscle").value || "";
+    panel.innerHTML = `<div class="lib-body-note">${
+      selected && muscles[selected]
+        ? `Filtr sylwetki: <strong>${muscles[selected]}</strong> · <button type="button" class="lib-guide" data-action="clear-muscle">Pokaż wszystkie</button>`
+        : "Kliknij mięsień na sylwetce, aby przefiltrować bazę ćwiczeń:"
+    }</div>${window.StriveMuscles.svg(null, {
+      interactive: true,
+      selected,
+      className: "muscle-svg lib-body-svg",
+    })}`;
   }
 
   function show(view) {
@@ -480,30 +814,50 @@
       get("Query").value,
       get("Muscle").value,
       get("Equipment").value,
+      get("Category").value,
     );
     get("Count").textContent = `${results.length} / ${catalog.length}`;
-    // Only catalog strings appear in HTML. File names, queries and user input never enter it.
-    get("Results").innerHTML = results.length
-      ? results
-          .map(
-            (ex) => `
+    if (bodyPickerOpen) renderBodyPanel();
+    if (!results.length) {
+      get("Results").innerHTML =
+        `<div class="lib-empty">Brak dopasowań. <button type="button" data-action="clear">Wyczyść filtry</button></div>`;
+      get("Results").scrollTop = 0;
+      return;
+    }
+    // Group visible results cleanly by category. Only catalog strings enter HTML.
+    const sections = categoryOrder
+      .map((cat) => ({
+        cat,
+        name: categories[cat],
+        items: results.filter((ex) => ex.category === cat),
+      }))
+      .filter((gr) => gr.items.length);
+
+    get("Results").innerHTML = sections
+      .map(
+        (gr) => `<div class="lib-cat-group">
+          <div class="lib-cat-heading"><span>${gr.name}</span><b>${gr.items.length}</b></div>
+          ${gr.items
+            .map(
+              (ex) => `
       <article class="lib-option">
         <div>
           <strong>${ex.name}</strong>
           <small>${equipment[ex.gear]} · ${ex.tags.map((t) => muscles[t]).join(" / ")}</small>
           <a href="${ex.url}" title="Opis ćwiczenia w StrengthLog (EN)" ${outside}>${ex.en} ↗</a>
           ${
-              window.StriveTechnique?.has?.(ex.technique)
-              ? `<button type="button" class="lib-guide" data-guide="${ex.technique}">Technika</button>`
+            window.StriveTechnique?.has?.(ex.technique)
+              ? `<button type="button" class="lib-guide" data-guide="${ex.technique}">Technika i mięśnie</button>`
               : ""
           }
         </div>
         <button type="button" class="lib-add" data-lib-add="${ex.id}" aria-label="Dodaj do planu · ${ex.name}">+ Dodaj</button>
       </article>`,
-          )
-          .join("")
-      : `
-      <div class="lib-empty">Brak dopasowań. <button type="button" data-action="clear">Wyczyść filtry</button></div>`;
+            )
+            .join("")}
+        </div>`,
+      )
+      .join("");
     get("Results").scrollTop = 0;
   }
 
@@ -592,7 +946,29 @@
     } else renderCatalog();
   }
 
+  function pickBodyMuscle(zoneId) {
+    const mapped = window.StriveMuscles?.muscles?.[zoneId]?.libraryKey || zoneId;
+    if (!Object.hasOwn(muscles, mapped)) return;
+    get("Muscle").value = mapped;
+    get("Category").value = "";
+    renderCatalog();
+  }
+
+  function onKeydown(event) {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    const zone = event.target.closest("#libBodyPanel [data-muscle]");
+    if (zone) {
+      event.preventDefault();
+      pickBodyMuscle(zone.dataset.muscle);
+    }
+  }
+
   function onClick(event) {
+    const zone = event.target.closest("#libBodyPanel [data-muscle]");
+    if (zone) {
+      pickBodyMuscle(zone.dataset.muscle);
+      return;
+    }
     const btn = event.target.closest("button");
     if (!btn) return;
     const { action, guide, libAdd, libDay, view } = btn.dataset;
@@ -600,6 +976,16 @@
     get("Status").textContent = "";
     if (view) return show(view);
     if (guide) return window.StriveTechnique?.open(guide);
+    if (action === "toggle-body") {
+      bodyPickerOpen = !bodyPickerOpen;
+      renderBodyPanel();
+      return;
+    }
+    if (action === "clear-muscle") {
+      get("Muscle").value = "";
+      renderCatalog();
+      return;
+    }
     if (libDay !== undefined) {
       activeDay = Number(libDay);
       renderRows();
@@ -631,7 +1017,11 @@
     if (action === "browse" || action === "clear") {
       show("catalog");
       if (action === "clear") {
-        get("Query").value = get("Muscle").value = get("Equipment").value = "";
+        get("Query").value =
+          get("Category").value =
+          get("Muscle").value =
+          get("Equipment").value =
+            "";
         renderCatalog();
       }
       get("Query").focus();
@@ -656,11 +1046,12 @@
     ).focus();
   }
 
-  function open({ muscle, exercise = "" } = {}) {
+  function open({ muscle, category = "", exercise = "" } = {}) {
     if (!dialog) createDialog();
     get("Query").value =
       catalog.find((x) => x.technique === exercise || x.id === exercise)
         ?.name || exercise;
+    get("Category").value = Object.hasOwn(categories, category) ? category : "";
     get("Muscle").value = Object.hasOwn(muscles, muscle) ? muscle : "";
     get("Equipment").value = "";
     get("Days").innerHTML = ["Pn", "Wt", "Śr", "Cz", "Pt", "So", "Nd"]
@@ -670,6 +1061,8 @@
       )
       .join("");
     get("Status").textContent = "";
+    bodyPickerOpen = false;
+    renderBodyPanel();
     renderCatalog();
     renderRows();
     show("catalog");
@@ -681,6 +1074,7 @@
     dialog = undefined;
     plan = createWeek();
     activeDay = 0;
+    bodyPickerOpen = false;
   }
   window.StriveLibrary = { open, reset };
   for (const selector of [

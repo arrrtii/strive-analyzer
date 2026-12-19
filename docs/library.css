@@ -176,8 +176,60 @@ body:has(#libraryDialog[open]) {
 }
 #libraryDialog .lib-filters {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
+}
+.lib-heading-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+#libraryDialog .lib-body-toggle {
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: 12.5px;
+  border-radius: 999px;
+}
+.lib-body-panel {
+  background: #f2f5f0;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  padding: 8px;
+}
+.lib-body-note {
+  font-size: 12.5px;
+  color: #364e52;
+  margin-bottom: 6px;
+  text-align: center;
+}
+.lib-body-svg {
+  max-height: 220px;
+  width: 100%;
+  display: block;
+}
+.lib-cat-group + .lib-cat-group {
+  margin-top: 12px;
+}
+.lib-cat-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 5px 8px;
+  margin-bottom: 4px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+.lib-cat-heading b {
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
 }
 #libResults,
 #libRows {
@@ -305,6 +357,9 @@ body:has(#libraryDialog[open]) {
   #libraryDialog .lib-columns section {
     padding: 12px 14px;
     border: 0;
+  }
+  #libraryDialog .lib-filters {
+    grid-template-columns: 1fr;
   }
   #libraryDialog :is(input, select) {
     font-size: 16px;
