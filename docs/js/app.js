@@ -1195,6 +1195,7 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
         </div>
       </div>
 
+      ${window.StriveTechnique?.trigger(ex, state.index.exMap.get(String(ex.eid))) || ""}
       <div id="exChartWrap" class="chart-wrap"></div>
       <div id="exTapPointInfo" class="muted" style="min-height: 20px; margin: 6px 0 10px;"></div>
 

@@ -1,0 +1,223 @@
+.tech-open,
+#techDialog button {
+  font: inherit;
+  cursor: pointer;
+  color: inherit;
+}
+.tech-open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  min-height: 44px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  border-radius: 11px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  text-align: left;
+}
+#exDetailBody .tech-open {
+  margin: 4px 0 16px;
+}
+#techDialog {
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  width: min(940px, 96vw);
+  max-width: 96vw;
+  max-height: 92dvh;
+  background: var(--surface);
+  color: var(--text);
+  overscroll-behavior: contain;
+}
+#techDialog::backdrop {
+  background: #081c24aa;
+  backdrop-filter: blur(4px);
+}
+body:has(#techDialog[open]) {
+  overflow: hidden;
+}
+#techDialog header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 6px clamp(14px, 3vw, 30px);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+#techDialog button {
+  background: none;
+  border: 0;
+  min-height: 44px;
+  font-weight: 700;
+  padding: 0;
+}
+#techDialog .tech-home {
+  font-size: 14px;
+}
+#techDialog .tech-close {
+  font-size: 25px;
+  border-radius: 50%;
+  width: 44px;
+}
+#techDialog :is(button, a):focus-visible,
+.tech-open:focus-visible {
+  outline: 3px solid var(--line-primary);
+  outline-offset: 2px;
+}
+#techDialog .tech-content {
+  padding: clamp(16px, 3vw, 30px);
+  font-size: 15px;
+  line-height: 1.55;
+}
+#techDialog h2 {
+  margin: 0 0 14px;
+  font-size: clamp(24px, 4vw, 36px);
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+  outline: none;
+}
+#techDialog .tech-variant {
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  margin: 0 0 6px;
+}
+#techDialog p {
+  margin: 0;
+}
+#techDialog .tech-directory {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-top: 18px;
+}
+#techDialog .tech-directory button {
+  border: 1px solid var(--border-strong);
+  border-radius: 13px;
+  text-align: left;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding-bottom: 14px;
+}
+#techDialog .tech-directory strong {
+  padding: 9px 12px 0;
+  font-size: 15px;
+  line-height: 1.28;
+}
+#techDialog .tech-directory span {
+  padding: 5px 12px 0;
+  font-weight: 500;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.35;
+}
+#techDialog svg {
+  width: 100%;
+  height: 155px;
+  display: block;
+  padding: 10px;
+  background: #edf3e9;
+}
+#techDialog .tech-directory button:hover,
+.tech-open:hover {
+  border-color: var(--line-primary);
+}
+#techDialog .tech-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  list-style: none;
+  padding: 0;
+  margin: 20px 0;
+  gap: 18px;
+}
+#techDialog .tech-steps svg {
+  height: 188px;
+  border-radius: 15px;
+}
+#techDialog h3 {
+  font-size: 17px;
+  margin: 12px 0 5px;
+}
+#techDialog h3 span {
+  font: 700 12px monospace;
+  margin-right: 5px;
+  color: var(--muted);
+}
+#techDialog .tech-notes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  background: var(--surface-2);
+  padding: 18px;
+  border-radius: 14px;
+}
+#techDialog b {
+  display: block;
+  margin-bottom: 4px;
+}
+#techDialog .tech-safety {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 16px 0;
+}
+#techDialog a {
+  color: var(--text);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#techDialog .tech-links {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 14px;
+  font-size: 14px;
+}
+@media (max-width: 720px) {
+  #techDialog .tech-directory {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+  #techDialog .tech-steps,
+  #techDialog .tech-notes {
+    grid-template-columns: 1fr;
+  }
+  #techDialog .tech-steps li {
+    display: grid;
+    grid-template-columns: 34% 1fr;
+    column-gap: 13px;
+  }
+  #techDialog h3 {
+    margin-top: 0;
+    font-size: 16px;
+  }
+  #techDialog .tech-art {
+    grid-row: 1/3;
+    align-self: start;
+  }
+  #techDialog .tech-steps svg {
+    height: auto;
+    min-height: 105px;
+    max-height: 180px;
+    padding: 4px;
+  }
+  #techDialog .tech-content {
+    font-size: 14px;
+  }
+  #techDialog .tech-directory svg {
+    height: 120px;
+  }
+}
