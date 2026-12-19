@@ -12,6 +12,7 @@
         "barbell high bar squat",
         "przysiad high bar",
         "przysiad ze sztangą high bar",
+        "przysiad ze sztangą wysoko na plecach",
       ],
       labels: ["Ustawienie", "Zejście", "Dół"],
       cues: [
@@ -126,6 +127,7 @@
         "barbell row",
         "wiosłowanie sztangą nachwytem",
         "wiosłowanie sztangą w opadzie tułowia",
+        "wiosłowanie sztangą w opadzie nachwytem",
       ],
       labels: ["Opad", "Przyciąganie", "Przy brzuchu"],
       cues: [
@@ -233,25 +235,174 @@
       .replace(/ł/g, "l")
       .replace(/[^a-z0-9]+/g, " ")
       .trim();
-  const byAlias = new Map(
-    guides.flatMap((g) => g.aliases.map((alias) => [normalize(alias), g])),
+  // The atlas also works independently of the optional weekly planner.
+  const equipment = {
+    bar: "Sztanga",
+    db: "Hantle",
+    machine: "Maszyna",
+    cable: "Wyciąg",
+    band: "Guma",
+    bw: "Masa ciała",
+    pull: "Drążek",
+    bench: "Ławka / stopień",
+  };
+  const gearIds = {
+    bar: [
+      "bench",
+      "squat",
+      "deadlift",
+      "press",
+      "rdl",
+      "row",
+      "barbell-shrug",
+      "barbell-curl",
+      "barbell-lying-triceps-extension",
+      "barbell-wrist-curl",
+      "front-squat",
+      "hip-thrust",
+      "barbell-standing-calf-raise",
+    ],
+    pull: ["pullup", "inverted-row"],
+    bw: [
+      "pushup",
+      "close-grip-push-up",
+      "air-squat",
+      "glute-bridge",
+      "plank",
+      "side-plank",
+      "crunch",
+      "dead-bugs",
+      "floor-back-extension",
+    ],
+    db: [
+      "dumbbell-chest-press",
+      "dumbbell-incline-press",
+      "dumbbell-chest-fly",
+      "dumbbell-row",
+      "dumbbell-front-raise",
+      "dumbbell-shoulder-press",
+      "dumbbell-lateral-raise",
+      "reverse-dumbbell-flyes",
+      "dumbbell-shrug",
+      "dumbbell-curl",
+      "hammer-curl",
+      "dumbbell-standing-triceps-extension",
+      "dumbbell-wrist-curl",
+      "farmers-walk",
+      "goblet-squat",
+      "dumbbell-romanian-deadlift",
+    ],
+    machine: [
+      "machine-chest-fly",
+      "machine-chest-press",
+      "seated-machine-row",
+      "machine-lateral-raise",
+      "reverse-machine-fly",
+      "machine-bicep-curl",
+      "leg-press",
+      "leg-extension",
+      "seated-leg-curl",
+      "lying-leg-curl",
+      "hip-thrust-machine",
+      "seated-calf-raise",
+      "calf-raise-in-leg-press",
+    ],
+    band: [
+      "resistance-band-chest-fly",
+      "resistance-band-lateral-raise",
+      "band-pull-apart",
+      "resistance-band-curl",
+    ],
+    cable: [
+      "cable-close-grip-seated-row",
+      "lat-pulldown-with-pronated-grip",
+      "cable-front-raise",
+      "cable-lateral-raise",
+      "face-pull",
+      "tricep-pushdown-with-bar",
+      "cable-crunch",
+    ],
+    bench: ["bulgarian-split-squat", "step-up", "back-extension"],
+  };
+  const gearById = new Map(
+    Object.entries(gearIds).flatMap(([gear, ids]) =>
+      ids.map((id) => [id, gear]),
+    ),
   );
+  const drawings = new Map();
+  for (const group of window.StriveAtlasModules || []) {
+    for (const g of group.guides) {
+      guides.push({ ...g, aliases: [g.id, g.name, ...g.aliases] });
+      drawings.set(g.id, group.draw);
+    }
+  }
+  const originalDrawing = window.StriveMovement;
+  window.StriveMovement = (id, phase) =>
+    (drawings.get(id) || originalDrawing)(id, phase);
+  const byId = new Map(guides.map((g) => [g.id, g]));
+  const byAlias = new Map();
+  for (const guide of guides) {
+    const gear = gearById.get(guide.id);
+    guide.gear = gear;
+    for (const alias of guide.aliases) {
+      const key = normalize(alias);
+      // A shared name does not identify a unique variant.
+      byAlias.set(
+        key,
+        byAlias.has(key) && byAlias.get(key) !== guide ? undefined : guide,
+      );
+    }
+  }
+  const keywords = new Map(
+    guides.map((g) => [
+      g,
+      normalize(
+        [g.name, g.variant, g.id, ...g.aliases, equipment[g.gear]].join(" "),
+      ),
+    ]),
+  );
+  function search(query, gear = "") {
+    const terms = normalize(query).split(" ");
+    return guides.filter(
+      (g) =>
+        (!gear || g.gear === gear) &&
+        terms.every((term) => keywords.get(g).includes(term)),
+    );
+  }
   function match(name) {
     return byAlias.get(normalize(name));
   }
+  function categoryMatches(guide, value) {
+    const category = normalize(value);
+    if (/smith|kettlebell|smita/.test(category)) return false;
+    const known = [
+      ["db", /dumbbell|hant/],
+      ["bar", /barbell|sztang/],
+      ["cable", /cable|wyciag/],
+      ["band", /band|gum|tasm/],
+      ["machine", /machine|maszyn/],
+    ].find(([, pattern]) => pattern.test(category));
+    if (/body ?weight|masa ciala/.test(category))
+      return ["bw", "pull", "bench"].includes(guide.gear);
+    return !known || known[0] === guide.gear;
+  }
   function trigger(ex, definition) {
-    const category = normalize(definition?.category);
-    const incompatible =
-      /machine|dumbbell|cable|kettlebell|smith|maszyn|hant|wyciag/.test(
-        category,
-      );
-    const guide = incompatible ? undefined : match(ex.name);
+    const found = match(ex.name);
+    const guide =
+      found && categoryMatches(found, definition?.category) ? found : undefined;
     const label = guide
       ? "Technika · " + guide.name + " · " + guide.variant
       : "Wybierz technikę z atlasu";
     return `<button type="button" class="tech-open" data-tech="${guide?.id || ""}" aria-haspopup="dialog">${label} <span aria-hidden="true">↗</span></button>`;
   }
-  window.StriveTechnique = { open, match, trigger, guides };
+  window.StriveTechnique = {
+    open,
+    match,
+    trigger,
+    guides,
+    search,
+    has: (id) => byId.has(id),
+  };
   if (typeof document === "undefined") return;
 
   const modal = document.createElement("dialog");
@@ -260,29 +411,73 @@
   document.body.append(modal);
   const escapeLink = (url, name) =>
     `<a href="${url}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">${name} ↗</a>`;
+  let saved;
   function open(id) {
-    const guide = guides.find((g) => g.id === id);
-    const header = `<header><button type="button" class="tech-home" data-tech="">${guide ? "← Wszystkie ćwiczenia" : "Strive  /  Atlas ruchu"}</button>
+    const guide = byId.get(id);
+    if (!modal.open) saved = undefined;
+    else if (guide && modal.querySelector("#techQuery")) {
+      saved = {
+        query: modal.querySelector("#techQuery").value,
+        gear: modal.querySelector("#techGear").value,
+        top: modal.scrollTop,
+        id,
+      };
+    }
+    const header = `<header>${guide ? '<button type="button" class="tech-home" data-tech="">← Wróć do atlasu</button>' : "<strong>Strive / Atlas ruchu</strong>"}
       <button type="button" class="tech-close" aria-label="Zamknij atlas">×</button></header>`;
     modal.innerHTML = header + (guide ? detail(guide) : directory());
     if (!modal.open) modal.showModal();
+    if (!guide) {
+      const input = modal.querySelector("#techQuery"),
+        gear = modal.querySelector("#techGear");
+      input.value = saved?.query || "";
+      gear.value = saved?.gear || "";
+      const filter = () => {
+        const found = new Set(search(input.value, gear.value).map((g) => g.id));
+        modal
+          .querySelectorAll(".tech-directory button")
+          .forEach(
+            (button) => (button.hidden = !found.has(button.dataset.tech)),
+          );
+        modal.querySelector("#techCount").textContent = found.size
+          ? "Wyniki · " + found.size + " / " + guides.length
+          : "Brak wyników. Zmień nazwę lub sprzęt.";
+      };
+      input.addEventListener("input", filter);
+      gear.addEventListener("change", filter);
+      filter();
+      if (saved) {
+        modal.scrollTop = saved.top;
+        modal
+          .querySelector(`[data-tech="${saved.id}"]`)
+          ?.focus({ preventScroll: true });
+        return;
+      }
+    }
     modal.scrollTop = 0;
     modal.querySelector("h2").focus({ preventScroll: true });
   }
   function directory() {
     return `<div class="tech-content"><h2 id="techHeading" tabindex="-1">Jak wykonać ćwiczenie?</h2>
-      <p>Wybierz wariant, który ćwiczysz. Każda karta pokazuje pozycję początkową, przebieg ruchu i powrót.</p>
+      <div class="tech-filters">
+        <input id="techQuery" type="search" autocomplete="off" placeholder="Szukaj po polsku lub angielsku…" aria-label="Nazwa ćwiczenia">
+        <select id="techGear" aria-label="Sprzęt"><option value="">Cały sprzęt</option>
+        ${Object.entries(equipment)
+          .map(([id, label]) => `<option value="${id}">${label}</option>`)
+          .join("")}</select>
+      </div>
+      <p id="techCount" role="status"></p>
       <div class="tech-directory">${guides
         .map(
           (
             g,
-          ) => `<button type="button" data-tech="${g.id}">${window.StriveMovement(g.id, 2)}
+          ) => `<button type="button" data-tech="${g.id}">${window.StriveMovement(g.id, ["plank", "side-plank"].includes(g.id) ? 1 : 2)}
         <strong>${g.name}</strong><span>${g.variant}</span></button>`,
         )
         .join("")}</div></div>`;
   }
   function detail(g) {
-    const [author, videoId, seconds] = g.video;
+    const [author, videoId, seconds] = g.video || [];
     const time = seconds
       ? Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0")
       : "";
@@ -304,7 +499,7 @@
       <p class="tech-safety">Schemat pokazuje przykład. Dobierz zakres do swojej kontroli ruchu. Jeśli pojawia się ból, przerwij ćwiczenie.
       ${escapeLink("https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/weight-training/art-20045842", "Mayo Clinic")}</p>
       <div class="tech-links"><span>Opis · ${escapeLink(g.source[1], g.source[0])}</span>
-      <span>Film po angielsku · ${escapeLink(videoUrl, author + " na YouTube " + time)}</span></div>
+      ${videoId ? `<span>Film po angielsku · ${escapeLink(videoUrl, author + " na YouTube " + time)}</span>` : ""}</div>
     </div>`;
   }
   modal.addEventListener("click", (e) => {
@@ -319,6 +514,6 @@
   button.className = "tech-open";
   button.setAttribute("aria-haspopup", "dialog");
   button.dataset.tech = "";
-  button.textContent = "Atlas techniki · 8 ćwiczeń ↗";
+  button.textContent = `Atlas techniki · ${guides.length} ćwiczeń ↗`;
   document.querySelector("#emptyStateView .welcome-actions")?.append(button);
 })();

@@ -1,10 +1,14 @@
 # Atlas techniki
 
-Osiem kart przedstawia wybrane warianty ćwiczeń. Schematy SVG pokazują trzy pozycje, a opis uzupełnia je o powrót. Długość kończyn i kąt w stawie na rysunku są poglądowe. Zakres dopasuj do swojej kontroli ruchu. [Mayo Clinic](https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/weight-training/art-20045842) zaleca przerwanie ćwiczenia przy bólu.
+Atlas zawiera 67 kart. Każda pokazuje trzy fazy ćwiczenia, opis powrotu oraz wskazówkę, na co uważać. W podporach ilustracje przedstawiają wejście, utrzymanie i zakończenie pozycji. Długość kończyn i kąt w stawie na rysunku są poglądowe. Zakres dopasuj do swojej kontroli ruchu. [Mayo Clinic](https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/weight-training/art-20045842) zaleca przerwanie ćwiczenia przy bólu.
+
+Wyszukiwarka przyjmuje polskie i angielskie nazwy oraz zapis bez polskich znaków. Wybierz rodzaj sprzętu, a potem sprawdź wariant podany na karcie. Modele maszyn różnią się konstrukcją. Regulację i blokady sprawdź w instrukcji konkretnego urządzenia.
 
 ## Jak dobrano materiały
 
-Podstawą opisów są wskazane na kartach publikacje edukacyjne. Przegląd transkrypcji pomógł wybrać konkretne fragmenty filmów. Nie obejmował indywidualnej oceny techniki przez fizjoterapeutę ani analizy klatka po klatce. Materiały trenerów i sportowców ilustrują wykonanie ruchu. Nie służą do diagnozy ani rehabilitacji.
+Każda z 59 dodatkowych kart zawiera link do opisu konkretnego ćwiczenia. W 58 przypadkach wykorzystano instrukcje z [biblioteki StrengthLog](https://www.strengthlog.com/exercise-directory/), m.in. dla [deski bokiem](https://www.strengthlog.com/side-plank/), [martwego robaka](https://www.strengthlog.com/dead-bugs/) i [prostowania grzbietu na ławce](https://www.strengthlog.com/back-extension/). Dla przysiadu z hantlem przy klatce użyto [instrukcji ACE](https://www.acefitness.org/resources/everyone/exercise-library/362/goblet-squat/), która pokazuje wybrany chwyt hantla. Ilustracje są własnymi schematami SVG.
+
+Osiem pierwszych kart zawiera również filmy. Przegląd transkrypcji pomógł wybrać konkretne fragmenty. Nie obejmował indywidualnej oceny techniki przez fizjoterapeutę ani analizy klatka po klatce. Materiały trenerów i sportowców ilustrują wykonanie ruchu. Nie służą do diagnozy ani rehabilitacji.
 
 | Wariant | Fragment demonstracji i temat |
 | --- | --- |
