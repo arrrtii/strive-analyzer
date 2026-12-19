@@ -346,22 +346,22 @@
         <div class="panel">
           <div class="panel-head">
             <div>
-              <h2>Eksport pod AI (<code>strive_llm.md</code>)</h2>
+              <h2>Raport do pobrania</h2><p class="muted">Sprawdź treść przed skopiowaniem. Raport może zawierać nazwy ćwiczeń i rutyn oraz daty. Aplikacja nie łączy się z usługami AI.</p>
             </div>
           </div>
           <label class="r-check" style="margin-bottom: 6px;">
-            <input id="exportScopedOnly" type="checkbox" />
-            <span>Tylko wybrany filtr rutyn i dat</span>
+            <input id="exportScopedOnly" type="checkbox" checked autocomplete="off" />
+            <span>Tylko widoczny zakres analizy</span>
           </label>
           <div id="dataScopeNote" class="muted" style="margin-bottom: 10px;"></div>
           <div class="btn-group">
-            <button id="aiGenBtn" class="btn btn-primary">Generuj</button>
+            <button id="aiGenBtn" class="btn btn-primary">Pokaż podgląd</button>
             <button id="aiDownloadBtn" class="btn btn-ghost">Pobierz .md</button>
             <button id="aiCopyMdBtn" class="btn btn-ghost">Kopiuj .md</button>
             <button id="aiCopyPromptBtn" class="btn btn-ghost">Kopiuj prompt</button>
           </div>
           <div id="aiMetaText" class="muted" style="margin: 8px 0;"></div>
-          <textarea id="aiPreviewBox" class="code-area" readonly placeholder="Podgląd pliku strive_llm.md..."></textarea>
+          <textarea id="aiPreviewBox" aria-label="Podgląd raportu" autocomplete="off" class="code-area" readonly placeholder="Podgląd pliku strive_llm.md..."></textarea>
         </div>
 
         <div class="panel">

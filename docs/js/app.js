@@ -117,13 +117,31 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
         ta.value = text;
         document.body.appendChild(ta);
         ta.select();
-        document.execCommand("copy");
+        const copied = document.execCommand("copy");
         ta.remove();
+        if (!copied) throw new Error("Copy failed");
       }
       showToast(msg || "Skopiowano.");
     } catch (_) {
       showToast("Nie udało się skopiować — zaznacz tekst ręcznie.");
     }
+  }
+
+  function updateExport() {
+    // Only the string the user has previewed may be copied or downloaded.
+    state.llmMarkdown = "";
+    $("aiPreviewBox").value = "";
+    $("aiMetaText").textContent = "";
+    $("aiDownloadBtn").disabled = $("aiCopyMdBtn").disabled = true;
+    const scoped = $("exportScopedOnly").checked;
+    const fullCount = state.index?.sessions.length || 0;
+    $("exportScopedOnly").disabled = !fullCount;
+    const available = !!state.index && (scoped ? (state.scoped.meta.hasData ?? state.scoped.meta.totalSets > 0) : fullCount);
+    $("aiGenBtn").disabled = !available;
+    $("dataScopeNote").textContent = !available
+      ? "Brak danych do eksportu w wybranym zakresie."
+      : scoped ? `Zakres raportu: ${$("activeScopeLabel").textContent}`
+        : `Cała historia treningów · wpisy: ${fullCount}. Filtry i symulacje nie będą uwzględnione.`;
   }
 
   function updateManualDateToggle() {
@@ -511,9 +529,8 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
     document.querySelectorAll(".js-scope-summary-short").forEach((el) => {
       el.textContent = scopeTxt;
     });
-    if ($("dataScopeNote")) {
-      $("dataScopeNote").textContent = `Aktualnie wybrany filtr: ${scopeTxt}`;
-    }
+    $("exportScopedOnly").checked = true;
+    updateExport();
 
     renderOverview();
     renderExercises();
@@ -1710,55 +1727,33 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
       });
     });
 
-    const ensureMd = () => {
-      if (!state.index) throw new Error("Najpierw wgraj plik ze Strive.");
-      const scopedOnly = $("exportScopedOnly").checked;
-      let scopeOpts = {};
-      if (scopedOnly) {
-        if (state.scopeMode === "templates") {
-          scopeOpts = {
-            mode: "templates",
-            templateRoutineIds: Array.from(state.selectedTemplateIds),
-            daysPerWeek: state.tplDaysPerWeek,
-          };
-        } else {
-          scopeOpts = {
-            routineNames: state.selectedRoutines ? Array.from(state.selectedRoutines) : null,
-            ...computeDateWindow(state.selectedRoutines ? Array.from(state.selectedRoutines) : null),
-          };
-        }
-      }
-      state.llmMarkdown = renderLlmMarkdown(state.index, state.sourceName, scopeOpts);
-      $("aiPreviewBox").value = state.llmMarkdown;
-      $("aiMetaText").textContent = `Wygenerowano z ${state.sourceName} (${Math.round(state.llmMarkdown.length / 1024)} KB)${scopedOnly ? (state.scopeMode === "templates" ? " [szablony routines]" : " [tylko wybrany filtr]") : " [cała historia]"}.`;
-      return state.llmMarkdown;
-    };
-
+    updateExport();
+    $("exportScopedOnly").addEventListener("change", updateExport);
     $("aiGenBtn").addEventListener("click", () => {
+      if (!state.index) return;
+      updateExport();
+      setBanner(null);
       try {
-        ensureMd();
-        showToast("Wygenerowano strive_llm.md.");
-      } catch (e) {
-        setBanner(e.message);
+        const routineNames = state.selectedRoutines ? [...state.selectedRoutines] : null;
+        const options = !$("exportScopedOnly").checked ? {} : state.scopeMode === "templates"
+          ? { mode: "templates", templateRoutineIds: [...state.selectedTemplateIds], daysPerWeek: state.tplDaysPerWeek }
+          : { routineNames, ...computeDateWindow(routineNames) };
+        const md = renderLlmMarkdown(state.index, "", options);
+        if (!md) throw new Error("Brak danych do raportu.");
+        $("aiPreviewBox").value = md;
+        state.llmMarkdown = $("aiPreviewBox").value;
+        $("aiMetaText").textContent = `Podgląd · ${new Blob([state.llmMarkdown]).size} B`;
+        $("aiDownloadBtn").disabled = $("aiCopyMdBtn").disabled = false;
+      } catch (err) {
+        setBanner(err.message);
       }
     });
 
     $("aiDownloadBtn").addEventListener("click", () => {
-      try {
-        const md = ensureMd();
-        downloadFile("strive_llm.md", md, "text/markdown;charset=utf-8");
-      } catch (e) {
-        setBanner(e.message);
-      }
+      if (state.llmMarkdown) downloadFile("strive_llm.md", state.llmMarkdown, "text/markdown;charset=utf-8");
     });
-
     $("aiCopyMdBtn").addEventListener("click", () => {
-      try {
-        const md = ensureMd();
-        copyText(md, "Skopiowano strive_llm.md.");
-      } catch (e) {
-        setBanner(e.message);
-      }
+      if (state.llmMarkdown) copyText(state.llmMarkdown, "Skopiowano strive_llm.md.");
     });
 
     $("aiCopyPromptBtn").addEventListener("click", () => copyText(STRICT_AUDIT_PROMPT, "Skopiowano prompt audytowy."));
