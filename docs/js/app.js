@@ -48,6 +48,7 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
     cmpPresetIdB: "ALL",
     cmpRoutinesA: new Set(),
     cmpRoutinesB: new Set(),
+    cmpPlans: {},
     llmMarkdown: "",
   };
 
@@ -266,7 +267,17 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
     const lastTs = state.index.latestGlobalTs || 0;
     const spanWeeks = firstTs && lastTs > firstTs ? (lastTs - firstTs) / (7 * 86400) : 0;
 
-    if (oldPreset && newPreset && oldPreset.id !== newPreset.id) {
+    state.cmpPlans = {};
+    for (const side of ["A","B"]) {
+      state.cmpPlans[side] = { ids: new Set(state.selectedTemplateIds), days: state.tplDaysPerWeek };
+    }
+    if (tplPresets.length && !state.index.sessions.some(s => s.workingSets > 0)) {
+      state.cmpPresetIdA = "TPL:" + tplPresets[0].id;
+      state.cmpPresetIdB = "TPL:CUSTOM";
+      state.cmpPlans.B.days = state.tplDaysPerWeek === 6 ? 5 : state.tplDaysPerWeek + 1;
+      state.cmpRoutinesA = new Set(allNames);
+      state.cmpRoutinesB = new Set(allNames);
+    } else if (oldPreset && newPreset && oldPreset.id !== newPreset.id) {
       state.cmpPresetIdA = oldPreset.id;
       state.cmpPresetIdB = newPreset.id;
       state.cmpRoutinesA = new Set(oldPreset.names || allNames);
@@ -288,9 +299,10 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
     const logOptsHtml = presets.map((p) => `<option value="${esc(p.id)}">${esc(p.label)}</option>`).join("");
     const timeOptsHtml = `<optgroup label="Porównanie w czasie">${TIME_COMPARE_OPTIONS.map((t) => `<option value="${esc(t.id)}">${esc(t.label)}</option>`).join("")}</optgroup>`;
     const tplOptsHtml = tplPresets.length
-      ? `<optgroup label="Szablony z routines (na sucho)">${tplPresets.map((t) => `<option value="TPL:${esc(t.id)}">[Szablon] ${esc(t.label)}</option>`).join("")}</optgroup>`
+      ? `<optgroup label="Szablony (symulacja)">${tplPresets.map((t) => `<option value="TPL:${esc(t.id)}">[Szablon] ${esc(t.label)}</option>`).join("")}</optgroup>`
       : "";
-    const optsHtml = `${logOptsHtml}${timeOptsHtml}${tplOptsHtml}<option value="CUSTOM">Własny wybór (logi)</option>`;
+    const customPlan = tplPresets.length ? '<option value="TPL:CUSTOM">Własny wariant szablonów</option>' : "";
+    const optsHtml = (totalSessions ? `${logOptsHtml}${timeOptsHtml}<option value="CUSTOM">Własny wybór (logi)</option>` : "") + tplOptsHtml + customPlan;
 
     selA.innerHTML = optsHtml;
     selB.innerHTML = optsHtml;
@@ -1298,11 +1310,8 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
   function buildCompareScopeOpts(side) {
     const pid = side === "A" ? state.cmpPresetIdA : state.cmpPresetIdB;
     if (pid && pid.startsWith("TPL:")) {
-      const tplId = pid.slice(4);
-      const tp = (state.index.templatePresets || []).find((p) => p.id === tplId);
-      if (tp) {
-        return { mode: "templates", templateRoutineIds: tp.ids, daysPerWeek: tp.defaultDays };
-      }
+      const { ids, days } = state.cmpPlans[side];
+      return { mode: "templates", templateRoutineIds: [...ids], daysPerWeek: days };
     }
     const setObj = side === "A" ? state.cmpRoutinesA : state.cmpRoutinesB;
     const opts = { routineNames: setObj && setObj.size ? Array.from(setObj) : null };
@@ -1366,6 +1375,24 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
       `
       : `<div class="empty-msg">Brak danych do porównania objętości.</div>`;
 
+    // A template has no measured strength. Compare workload instead of predicted records.
+    const hasPlan = a.isTemplateDryRun || b.isTemplateDryRun;
+    if (hasPlan && cmp.commonExercises.length) {
+      const byId = result => new Map(result.exercises.map(e =>
+        [e.eid, e.setsPerWeek ?? Math.round(10 * e.totalSets / result.meta.spanWeeks) / 10]));
+      const weeklyA = byId(cmp.resA), weeklyB = byId(cmp.resB);
+      const rows = cmp.commonExercises.map(e => `<tr>
+        <td>${esc(e.name)}</td>
+        <td class="num">${fmtNum(weeklyA.get(e.eid))}</td>
+        <td class="num">${fmtNum(weeklyB.get(e.eid))}</td>
+      </tr>`).join("");
+      $("compareExercisesWrap").innerHTML = `<p class="muted">Serie robocze na tydzień. Symulacja nie mierzy zmiany siły.</p>
+        <div class="resp-table-wrap"><table><thead><tr><th>Ćwiczenie</th>
+        <th class="num">A · ${a.isTemplateDryRun ? "plan" : "dziennik"}</th>
+        <th class="num">B · ${b.isTemplateDryRun ? "plan" : "dziennik"}</th>
+        </tr></thead><tbody>${rows}</tbody></table></div>`;
+      return;
+    }
     $("compareExercisesWrap").innerHTML = cmp.commonExercises.length
       ? `
         <div class="resp-table-wrap">
@@ -1395,12 +1422,25 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
   function renderCompareChips(side, setObj, presetId) {
     const wrap = $(`cmpChips${side}`);
     if (presetId && presetId.startsWith("TPL:")) {
-      const tp = (state.index.templatePresets || []).find((p) => p.id === presetId.slice(4));
-      wrap.innerHTML = tp
-        ? `<div class="muted" style="margin-top:4px;">Symulacja szablonu <strong>${esc(tp.label)}</strong> (rotacja bez logów).</div>`
-        : "";
+      const plan = state.cmpPlans[side];
+      const options = [1,2,3,4,5,6].map(d => `<option value="${d}" ${plan.days === d ? "selected" : ""}>${d}× / tydz.</option>`);
+      wrap.innerHTML = `<label>Symulacja · 4 tygodnie
+        <select class="select" aria-label="Dni w tygodniu, blok ${side}">${options.join("")}</select></label>` +
+        state.index.templateRoutines.map(t => `<label class="r-check">
+          <input type="checkbox" data-tid="${esc(t.id)}" ${plan.ids.has(t.id) ? "checked" : ""}>
+          <span>${esc(t.name)}${t.isDeleted ? " (arch.)" : ""}</span></label>`).join("");
+      wrap.onchange = event => {
+        const id = event.target.dataset.tid;
+        if (id == null) plan.days = Number(event.target.value);
+        else if (event.target.checked) plan.ids.add(id);
+        else plan.ids.delete(id);
+        state[`cmpPresetId${side}`] = $(`cmpPreset${side}`).value = "TPL:CUSTOM";
+        renderCompare();
+        [...wrap.querySelectorAll("input,select")].find(el => el.dataset.tid === id)?.focus({preventScroll:true});
+      };
       return;
     }
+    wrap.onchange = null;
     const timeOpt = presetId && presetId.startsWith("TIME:")
       ? TIME_COMPARE_OPTIONS.find((t) => t.id === presetId)
       : null;
@@ -1698,7 +1738,10 @@ Jesteś bezstronnym ekspertem ds. fizjologii wysiłku, biomechaniki i programowa
           renderCompare();
           return;
         }
-        if (!pid.startsWith("TPL:")) {
+        if (pid.startsWith("TPL:")) {
+          const tp = state.index.templatePresets.find(t => t.id === pid.slice(4));
+          if (tp) state.cmpPlans[side] = {ids: new Set(tp.ids), days: tp.defaultDays};
+        } else {
           const found = state.index.presets.find((p) => p.id === pid);
           const set = found && found.names
             ? new Set(found.names)

@@ -126,6 +126,7 @@
           <div class="filter-date-inputs">
             <span class="filter-group-label">Dni</span>
             <div class="date-quick-pills" id="tplDaysPills">
+              <button type="button" class="chip-mini" data-tdays="1">1×</button>
               <button type="button" class="chip-mini" data-tdays="2">2×</button>
               <button type="button" class="chip-mini" data-tdays="3">3×</button>
               <button type="button" class="chip-mini" data-tdays="4">4×</button>
@@ -283,19 +284,19 @@
       <div class="panel">
         <div class="panel-head">
           <div>
-            <h2>Porównanie bloków</h2>
+            <h2>Porównanie bloków</h2><p class="muted">Każdy blok ma osobny zakres. Szablony pokazują symulację, a treningi — wykonane serie.</p>
           </div>
         </div>
 
         <div class="compare-selectors">
           <div class="compare-box">
             <div class="compare-label">Blok A</div>
-            <select id="cmpPresetA" class="select"></select>
+            <select aria-label="Blok A" id="cmpPresetA" class="select"></select>
             <div id="cmpChipsA" class="mini-chips"></div>
           </div>
           <div class="compare-box">
             <div class="compare-label">Blok B</div>
-            <select id="cmpPresetB" class="select"></select>
+            <select aria-label="Blok B" id="cmpPresetB" class="select"></select>
             <div id="cmpChipsB" class="mini-chips"></div>
           </div>
         </div>
@@ -316,7 +317,7 @@
         <div class="panel">
           <div class="panel-head">
             <div>
-              <h2>Wspólne ćwiczenia (e1RM)</h2>
+              <h2>Wspólne ćwiczenia</h2>
             </div>
           </div>
           <div id="compareExercisesWrap"></div>
